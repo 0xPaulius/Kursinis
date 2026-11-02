@@ -80,3 +80,19 @@ def test_bootstrap_ci_bounds_contain_point_estimate():
     point = metrics.confusion(pred, truth)["f1"]
     lo, hi = metrics.block_bootstrap_ci(pred, truth, "f1", block=30, n_boot=200)
     assert lo <= point <= hi
+
+
+def test_bootstrap_block_spans_one_hour_whatever_the_replay_step(tmp_path):
+    # Lab replay'us leidžiamas su --step 5: 60 tick'ų blokas būtų 5 min, ne 1 val.
+    def ticks(step_s: int, n: int) -> list[dict]:
+        return [{"t": (T0 + datetime.timedelta(seconds=i * step_s)).isoformat(), "raw": [], "new": []}
+                for i in range(n)]
+
+    assert metrics.tick_block(ticks(5, 100)) == 720
+    assert metrics.tick_block(ticks(60, 100)) == 60
+    assert metrics.tick_block(ticks(60, 1)) == 1
+    (tmp_path / "ticks.jsonl").write_text("\n".join(json.dumps(t) for t in ticks(5, 50)))
+    (tmp_path / "meta.json").write_text(json.dumps(
+        {"dataset": "t", "attack_event_times": [], "attack_intervals": []}))
+    result = metrics.score(tmp_path / "ticks.jsonl", tmp_path / "meta.json", bootstrap=5)
+    assert result["bootstrap_block_ticks"] == 720

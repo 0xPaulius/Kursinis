@@ -6,7 +6,8 @@ Vienetas — detektoriaus ciklas (tick) laiko momentu t. Tick'as yra teigiamas
 prognozė teigiama, jei tame cikle sluoksnis iškėlė bent vieną alertą (prieš cooldown).
 
 Kadangi gretimi tick'ai koreliuoti (persidengiantys langai), pasikliautinieji
-intervalai skaičiuojami blokiniu bootstrap (blokas = 1 val.). ML sluoksnis veikia tik
+intervalai skaičiuojami blokiniu bootstrap (blokas = 1 val., tick'ais pagal replay'aus
+žingsnį — `tick_block`). ML sluoksnis veikia tik
 kas N-tą ciklą, todėl sluoksniai lyginami nepersidengiančiuose `window` dydžio languose
 (`layers_windowed` ir McNemar; langas teigiamas, jei teigiamas bent vienas jo tick'as).
 """
@@ -77,6 +78,15 @@ def confusion(pred: np.ndarray, truth: np.ndarray) -> dict:
     fpr = fp / (fp + tn) if fp + tn else 0.0
     return {"tp": tp, "fp": fp, "fn": fn, "tn": tn, "precision": precision,
             "recall": recall, "f1": f1, "fpr": fpr}
+
+
+def tick_block(ticks: list[dict], seconds: float = 3600) -> int:
+    """Bootstrap bloko ilgis tick'ais: `seconds` / mediana tarp gretimų tick'ų (runner --step)."""
+    if len(ticks) < 2:
+        return 1
+    times = np.array([datetime.datetime.fromisoformat(t["t"]).timestamp() for t in ticks])
+    step = float(np.median(np.diff(times)))
+    return max(1, round(seconds / step)) if step > 0 else 1
 
 
 def block_bootstrap_ci(pred: np.ndarray, truth: np.ndarray, metric: str, block: int = 60,
@@ -346,14 +356,15 @@ def score(ticks_path: Path, meta_path: Path, window_minutes: int = 5,
     window_s = window_minutes * 60
     truth = tick_truth(ticks, sorted(meta["attack_event_times"]), window_s)
 
+    block = tick_block(ticks)
     layers = {}
     preds = {}
     for layer, methods in LAYERS.items():
         pred = layer_predictions(ticks, methods)
         preds[layer] = pred
         result = confusion(pred, truth)
-        result["f1_ci95"] = block_bootstrap_ci(pred, truth, "f1", n_boot=bootstrap)
-        result["fpr_ci95"] = block_bootstrap_ci(pred, truth, "fpr", n_boot=bootstrap)
+        result["f1_ci95"] = block_bootstrap_ci(pred, truth, "f1", block=block, n_boot=bootstrap)
+        result["fpr_ci95"] = block_bootstrap_ci(pred, truth, "fpr", block=block, n_boot=bootstrap)
         layers[layer] = result
 
     idx = window_index(ticks, window_s)
@@ -372,6 +383,7 @@ def score(ticks_path: Path, meta_path: Path, window_minutes: int = 5,
         "ticks": len(ticks),
         "attack_ticks": int(truth.sum()),
         "window_minutes": window_minutes,
+        "bootstrap_block_ticks": block,
         "windows": len(w_truth),
         "layers": layers,
         "layers_windowed": layers_windowed,
