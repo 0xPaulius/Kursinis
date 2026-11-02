@@ -112,6 +112,27 @@ def sample_times(intervals: list[dict], every_seconds: int = 30) -> list[float]:
     return sorted(set(times))
 
 
+CLASSIFICATION_FIELDS = ("prereqs", "defender_detections", "test_guid", "test_number")
+
+
+def build_attack_intervals(intervals: list[dict]) -> list[dict]:
+    """
+    ground_truth.json intervalai -> meta.json `attack_intervals`. Scenarijus turi kelias
+    technikas (`techniques`); `prereqs` / `defender_detections` naudoja metrics.technique_recall
+    neįvertinamiems testams atskirti.
+    """
+    result = []
+    for iv in intervals:
+        techs = iv.get("techniques") or ([iv["technique"]] if iv.get("technique") else [])
+        result.append({
+            "name": iv.get("name") or iv.get("technique", "?"),
+            "start": _parse(iv["start"]).isoformat(), "end": _parse(iv["end"]).isoformat(),
+            "techniques": list(techs),
+            **{key: iv[key] for key in CLASSIFICATION_FIELDS if key in iv},
+        })
+    return result
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", required=True)
@@ -141,10 +162,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sent = 0 if args.no_push else push(args.eval_loki, rows, args.dataset)
 
-    attack_intervals = [{"name": i.get("name") or i.get("technique", "?"),
-                         "start": _parse(i["start"]).isoformat(), "end": _parse(i["end"]).isoformat(),
-                         "techniques": [i["technique"]] if i.get("technique") else []}
-                        for i in intervals]
+    attack_intervals = build_attack_intervals(intervals)
     meta = {
         "dataset": args.dataset,
         "source_name": f"lab live export ({args.ground_truth})",
