@@ -72,19 +72,31 @@ def technique_table(metrics: dict, caption: str, label: str) -> str:
     tr = metrics.get("technique_recall", {})
     rows = [
         f"{r['technique']} & {'taip' if r.get('has_rule') else '--'} "
-        f"& {r.get('detected_mapped', 0)}/{r['intervals']} "
+        f"& {r.get('detected_mapped', 0)}/{r.get('evaluable', r['intervals'])} "
+        f"& {r.get('detected_partial', 0)} & {r.get('excluded', 0)} "
         f"& {', '.join(a.replace('_', r'\_') for a in r['alert_types']) or '--'} \\\\"
         for r in tr.get("techniques", [])
     ]
-    header = (rf"\multicolumn{{4}}{{l}}{{Aptikta atitinkama taisykle {tr.get('detected_mapped', 0)}"
-              rf"/{tr.get('total', 0)} technikų (taisyklė yra {tr.get('with_rule', 0)})}} \\"
+    header = (rf"\multicolumn{{6}}{{l}}{{{_rule_covered_summary(tr)}}} \\"
               + "\n" + r"\midrule")
     return "\n".join([
         r"\begin{table}[H]", r"\centering", rf"\caption{{{caption}}}", rf"\label{{{label}}}",
-        r"\begin{tabular}{llll}", r"\toprule",
-        r"Technika & Taisyklė & Aptikta (intervalai) & Visi alert tipai \\", r"\midrule", header,
-        *rows, r"\bottomrule", r"\end{tabular}", r"\end{table}",
+        r"\begin{tabular}{llrrrl}", r"\toprule",
+        r"Technika & Taisyklė & Aptikta / vertinta & Dalinai & Neįvertinta & Visi alert tipai \\",
+        r"\midrule", header, *rows, r"\bottomrule", r"\end{tabular}", r"\end{table}",
     ])
+
+
+def _rule_covered_summary(tr: dict) -> str:
+    """Antraštės eilutė: mikro recall su Clopper–Pearson CI ir makro recall."""
+    agg = tr.get("rule_covered") or {}
+    if not agg.get("tests"):
+        return (f"Aptikta atitinkama taisykle {tr.get('detected_mapped', 0)}/{tr.get('total', 0)} "
+                f"technikų (taisyklė yra {tr.get('with_rule', 0)})")
+    lo, hi = agg["micro_ci95"]
+    return (f"Technikos su taisykle ({agg['techniques']}): mikro recall {agg['hits']}/{agg['tests']} = "
+            rf"{agg['micro_recall']:.2f} (95\,\% CI {lo:.2f}--{hi:.2f}), "
+            f"makro {agg['macro_recall']:.2f}")
 
 
 def timeline_figure(ticks_path: Path, meta_path: Path, out_path: Path) -> Path | None:

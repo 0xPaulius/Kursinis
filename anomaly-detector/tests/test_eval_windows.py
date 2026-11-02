@@ -161,6 +161,8 @@ def test_technique_recall_credits_only_alerts_mapped_to_the_technique():
         ticks.append({"t": (T0 + datetime.timedelta(minutes=m)).isoformat(), "raw": raw, "new": raw})
     tr = metrics.technique_recall([interval("T1110.003", 0), interval("T1059.001", 30)], ticks, 300)
     rows = {r["technique"]: r for r in tr["techniques"]}
-    assert rows["T1110.003"]["detected_mapped"] == 1 and rows["T1110.003"]["has_rule"]
+    # T1110 (tėvinė) alertas T1110.003 intervalui — tik dalinis atitikimas, ne pataikymas.
+    assert rows["T1110.003"]["detected_mapped"] == 0 and rows["T1110.003"]["has_rule"]
+    assert rows["T1110.003"]["detected_partial"] == 1
     assert rows["T1059.001"]["detected"] and rows["T1059.001"]["detected_mapped"] == 0
-    assert tr["detected_mapped"] == 1
+    assert tr["detected_mapped"] == 0
