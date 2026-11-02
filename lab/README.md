@@ -74,22 +74,40 @@ DURATION=86400 ./linux/benign.sh                                             # l
 ## 5. Atakos su etaloniniu žymėjimu
 
 ```powershell
-# win11-lab: ATT&CK technikos per Atomic Red Team (Attire laiko žymos = ground truth)
-powershell -ExecutionPolicy Bypass -File run-atomics.ps1 -OutDir C:\lab-results
+# win11-lab (administratorius): 1) planas be vykdymo - peržiūrėkite ir užfiksuokite (commit)
+powershell -ExecutionPolicy Bypass -File run-atomics.ps1 -OutDir C:\lab-results -PlanOnly
+# 2) vertinamas paleidimas; -ExcludeFile: iš anksto nuspręsti netaikytini testai ("<guid>  # priežastis")
+powershell -ExecutionPolicy Bypass -File run-atomics.ps1 -OutDir C:\lab-results -ExcludeFile exclude.txt
 ```
+
+RQ2 protokolas (`run-atomics.ps1`): vienas intervalas = vienas atomic testas
+(`-TestGuids`); prerekvizitai parsiunčiami prieš matuojamą langą (+`-SettleMinutes` 10);
+4625 / discovery technikos atskiriamos `-BurstGapSeconds` (330 s) pauzėmis, o T1087.001 +
+T1033 vykdomos kaip vienas `discovery-phase` scenarijus; T1070.001 — paskutinė. Išvestis:
+`ground_truth-*.json`, `defender-*.json` (Defender aptikimai), `excluded-*.json`,
+`attire-*/`. Technika, kurios YAML pašalino Defender (pvz. `T1059.001.yaml`), įrašoma į
+`excluded-*.json`, o ne tyliai praleidžiama.
+
+Scoringas (`metrics.technique_recall`): alerto epizodas įskaitomas tik jo pradžioje ir tik
+vienam intervalui (`[start, end + 5 min]`, uodega nukerpama ties kito to paties host'o
+testo pradžia; Kali intervalai, kurių host yra IP, tinka bet kuriam host'ui);
+pataikymas — tik tikslus technikos atitikimas (tėvinė technika = „dalinai"); nepataikyti
+testai su `prereqs=not_met` arba Defender aptikimu į vardiklį neįeina; mikro/makro recall
+su Clopper–Pearson 95 % CI.
 ```bash
 # kali: Linux atakos prieš taikinį
 TARGET=192.168.122.50 ./kali/attacks.sh
 ```
 
-Perkelkite `ground_truth-*.json` (Windows) ir `ground_truth.jsonl` (Kali) į kolektorių.
+Perkelkite `ground_truth-*.json` ir `defender-*.json` (Windows) bei `ground_truth.jsonl`
+(Kali) į kolektorių.
 
 ## 6. Etaloninio žymėjimo sujungimas ir vertinimas
 
 ```bash
 # Vienas ground_truth.json iš visų šaltinių
 python lab/collect_ground_truth.py ground_truth.json \
-    lab-results/ground_truth-*.json kali/ground_truth.jsonl
+    lab-results/ground_truth-*.json lab-results/defender-*.json kali/ground_truth.jsonl
 
 # Eksportuoti gyvą langą -> loki-eval + meta.json (reikia --profile eval)
 docker compose --profile eval up -d loki-eval
@@ -125,10 +143,10 @@ ir ar sistema telpa į <2 GB RAM tikslą.
 |--------|-----------|
 | `windows/provision.ps1` | Paketas iš `-CertDir` -> `onboarding/windows/install.ps1` (Sysmon, auditpol, Script Block Logging, Alloy mTLS) + Atomic Red Team |
 | `../onboarding/windows/config.alloy` | Alloy agentas: Security/Sysmon/PowerShell -> gateway :3500 |
-| `windows/run-atomics.ps1` | ATT&CK technikos + Attire ground truth |
+| `windows/run-atomics.ps1` | ATT&CK technikos po vieną testą + ground truth, Defender aptikimai, `-PlanOnly` planas |
 | `windows/benign.ps1` | Gerybinė Windows veikla (FPR) |
 | `linux/provision.sh` | sshd + `onboarding/linux/setup.sh` (rsyslog TLS 6514 + auditd) taikinyje |
 | `linux/benign.sh` | Gerybinė Linux veikla (FPR) |
 | `kali/attacks.sh` | hydra/nmap atakos + ground truth |
-| `collect_ground_truth.py` | Sujungia ground truth failus |
+| `collect_ground_truth.py` | Sujungia ground truth failus, priskiria Defender aptikimus testams |
 | `export_run.py` | Gyvo lango eksportas -> loki-eval (atkartojamas scoringas) |
