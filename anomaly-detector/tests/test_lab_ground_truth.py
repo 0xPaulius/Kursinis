@@ -4,10 +4,13 @@ sąrašai, Defender aptikimų priskyrimas ir Windows PowerShell 5.1 UTF-8 BOM.
 """
 from __future__ import annotations
 
+import datetime
 import importlib.util
 import json
 from pathlib import Path
 from types import ModuleType
+
+import pytest
 
 LAB = Path(__file__).resolve().parents[2] / "lab"
 
@@ -129,3 +132,115 @@ def test_export_run_passes_techniques_and_classification_fields():
     assert scenario["techniques"] == ["T1087.001", "T1033"] and scenario["prereqs"] == "met"
     assert single["techniques"] == ["T1105"]
     assert single["defender_detections"] == 1 and single["test_guid"] == "g"
+
+
+
+# -- export_run.py: laiko langas --------------------------------------------------
+
+W0 = datetime.datetime(2026, 10, 1, 8, 0, tzinfo=datetime.timezone.utc)   # praeityje
+WINDOW = ["--start", "2026-10-01T08:00:00Z", "--end", "2026-10-01T09:00:00+00:00"]
+
+
+def _ns(minutes: float) -> int:
+    return int((W0 + datetime.timedelta(minutes=minutes)).timestamp() * 10**9)
+
+
+def _fake_fetch(seen: dict, rows: list | None = None):
+    def fetch(loki, start, end, **kwargs):
+        seen["window"] = (start.isoformat(), end.isoformat())
+        if rows is None:
+            return [(_ns(1), {"job": "windows", "host": "WIN10-LAB"}, "{}")]
+        return list(rows)
+    return fetch
+
+
+def _run(tmp_path: Path, *argv: str) -> int:
+    return export_run.main(["--dataset", "lab-benign", "--no-push", "--results", str(tmp_path / "res"),
+                            "--datasets", str(tmp_path / "ds"), *argv])
+
+
+def _meta(tmp_path: Path) -> dict:
+    return json.loads((tmp_path / "res" / "lab-benign" / "meta.json").read_text())
+
+
+def _ground_truth(tmp_path: Path, start: str, end: str) -> str:
+    gt = tmp_path / "gt.json"
+    gt.write_text(json.dumps({"intervals": [{"technique": "T1136.001", "start": start, "end": end}]}))
+    return str(gt)
+
+
+def test_export_run_explicit_window_without_ground_truth(tmp_path, monkeypatch):
+    # Be atakų langas (FPR): intervalų nėra, langą nurodo --start/--end (be pad).
+    seen: dict = {}
+    monkeypatch.setattr(export_run, "fetch_window", _fake_fetch(seen))
+    assert _run(tmp_path, *WINDOW) == 0
+    assert seen["window"] == ("2026-10-01T08:00:00+00:00", "2026-10-01T09:00:00+00:00")
+    meta = _meta(tmp_path)
+    assert meta["attack_intervals"] == [] and meta["attack_event_times"] == []
+    assert (meta["start"], meta["end"]) == seen["window"] and meta["events"] == 1
+    assert (tmp_path / "ds" / "lab" / "lab-benign" / "events.jsonl").exists()
+
+
+def test_export_run_explicit_window_wins_and_keeps_ground_truth_intervals(tmp_path, monkeypatch):
+    seen: dict = {}
+    monkeypatch.setattr(export_run, "fetch_window", _fake_fetch(seen))
+    gt = _ground_truth(tmp_path, "2026-10-01T08:10:00Z", "2026-10-01T08:11:00Z")
+    assert _run(tmp_path, "--ground-truth", gt, *WINDOW) == 0
+    assert seen["window"] == ("2026-10-01T08:00:00+00:00", "2026-10-01T09:00:00+00:00")
+    assert [i["techniques"] for i in _meta(tmp_path)["attack_intervals"]] == [["T1136.001"]]
+
+
+@pytest.mark.parametrize(("argv", "message"), [
+    (["--start", "2026-10-01T08:00:00Z"], "kartu"),
+    (["--start", "2026-10-01T09:00:00Z", "--end", "2026-10-01T08:00:00Z"], "anksčiau"),
+    # Be zonos: host'e (Europe/Vilnius) ir evaluator konteineryje (UTC) tai skirtingi momentai.
+    (["--start", "2026-10-01T08:00:00", "--end", "2026-10-01T09:00:00Z"], "zon"),
+    (["--start", "vakar", "--end", "2026-10-01T09:00:00Z"], "ISO 8601"),
+    (["--pad-minutes", "90", *WINDOW], "--pad-minutes"),
+])
+def test_export_run_rejects_bad_window(argv, message, tmp_path, capsys):
+    with pytest.raises(SystemExit) as exc:
+        _run(tmp_path, *argv)
+    assert exc.value.code == 2 and message in capsys.readouterr().err
+
+
+def test_export_run_rejects_interval_outside_explicit_window(tmp_path, capsys):
+    gt = _ground_truth(tmp_path, "2026-10-01T08:50:00Z", "2026-10-01T09:10:00Z")
+    with pytest.raises(SystemExit) as exc:
+        _run(tmp_path, "--ground-truth", gt, *WINDOW)
+    assert exc.value.code == 2 and "už lango" in capsys.readouterr().err
+
+
+def test_export_run_needs_intervals_or_window(tmp_path, monkeypatch):
+    seen: dict = {}
+    monkeypatch.setattr(export_run, "fetch_window", _fake_fetch(seen))
+    gt = tmp_path / "gt.json"
+    gt.write_text(json.dumps({"intervals": []}))
+    assert _run(tmp_path, "--ground-truth", str(gt)) == 1
+    assert _run(tmp_path) == 1
+    assert "window" not in seen
+
+
+def test_export_run_fails_on_empty_export(tmp_path, monkeypatch):
+    # Tuščias eksportas negali sukelti alertų — be atakų lange atrodytų kaip tobulas FPR.
+    monkeypatch.setattr(export_run, "fetch_window", _fake_fetch({}, rows=[]))
+    assert _run(tmp_path, *WINDOW) == 1
+    assert not (tmp_path / "res" / "lab-benign" / "meta.json").exists()
+
+
+def test_export_run_refuses_window_that_ends_in_the_future(tmp_path, monkeypatch):
+    seen: dict = {}
+    monkeypatch.setattr(export_run, "fetch_window", _fake_fetch(seen))
+    assert _run(tmp_path, "--start", "2026-10-01T08:00:00Z", "--end", "2099-01-01T00:00:00Z") == 1
+    assert "window" not in seen
+
+
+def test_export_run_reports_coverage_gaps_per_job(tmp_path, monkeypatch):
+    # Agentas nutilo 08:21–08:50: pertrauka matoma meta.json, ne tik bendras įrašų skaičius.
+    rows = [(_ns(m), {"job": "windows", "host": "WIN10-LAB"}, "{}") for m in (1, 2, 21, 50, 59)]
+    rows.append((_ns(30), {"job": "syslog", "host": "srv"}, "x"))
+    monkeypatch.setattr(export_run, "fetch_window", _fake_fetch({}, rows=sorted(rows, key=lambda r: r[0])))
+    assert _run(tmp_path, *WINDOW) == 0
+    coverage = _meta(tmp_path)["coverage"]
+    assert coverage["windows"] == {"events": 5, "max_gap_s": 29 * 60}
+    assert coverage["syslog"] == {"events": 1, "max_gap_s": 30 * 60}   # lango kraštai skaičiuojami

@@ -12,8 +12,18 @@ atkartojamam vertinimui per loki-eval (atkartojamas RQ1/RQ2 scoringas be VM).
   5. parašo eval meta.json (attack_intervals + attack_event_times iš intervalų),
      tad `python -m evaluation run/score --dataset <dataset>` veikia iš karto.
 
-  lab/export_run.py --dataset lab-2022 --ground-truth ground_truth.json \
-      --live-loki http://localhost:3100 --eval-loki http://localhost:3101
+Loki pasiekiamas tik Docker tinkle, todėl skriptas leidžiamas evaluator konteineryje
+(numatytieji --live-loki/--eval-loki/--results/--datasets tinka jam):
+
+  docker compose --profile eval run --rm -v "$PWD/lab:/lab:ro" --entrypoint python evaluator \
+      /lab/export_run.py --dataset lab-win --ground-truth /results/lab-win/raw-<laikas>/ground_truth.json
+
+Be atakų (FPR) langas neturi intervalų — langą nurodykite tiesiogiai, su zona (be pad):
+
+  ... /lab/export_run.py --dataset lab-benign --start 2026-11-03T08:00:00Z --end 2026-11-04T09:00:00Z
+
+Eksportas nepavyksta (kodas 1), jei langas baigiasi ateityje arba jame nėra įrašų; kiekvienam
+job'ui išvedamas įrašų skaičius ir didžiausia pertrauka (meta.json `coverage`).
 
 Pastaba: lab duomenys neturi eilučių lygmens žymių, tad „tiesa" cikle yra
 intervalo persidengimas — attack_event_times gaunami tolygiai imant intervalą.
@@ -24,6 +34,7 @@ import argparse
 import datetime
 import json
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -31,10 +42,26 @@ import requests
 
 UTC = datetime.timezone.utc
 JOBS = '{job=~"syslog|security|errors|windows|linux_endpoint"}'
+DEFAULT_PAD_MINUTES = 30
+GAP_WARN_S = 600   # ilgesnė pertrauka viename job'e — tikėtina, agentas ar siuntimas buvo sustojęs
 
 
 def _parse(ts: str) -> datetime.datetime:
-    return datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(UTC)
+    """Failo laiko žyma -> UTC (be zonos = UTC, kaip collect_ground_truth.py)."""
+    dt = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    return (dt if dt.tzinfo else dt.replace(tzinfo=UTC)).astimezone(UTC)
+
+
+def _window_time(ts: str) -> datetime.datetime:
+    """--start/--end: ISO 8601 su zona. Laikas be zonos host'e (Europe/Vilnius) ir evaluator
+    konteineryje (UTC) reikštų skirtingus momentus, todėl atmetamas."""
+    try:
+        dt = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"ne ISO 8601 laikas: {ts}") from None
+    if dt.tzinfo is None:
+        raise argparse.ArgumentTypeError(f"nurodykite laiko zoną (Z arba +02:00): {ts}")
+    return dt.astimezone(UTC)
 
 
 def fetch_window(loki: str, start: datetime.datetime, end: datetime.datetime,
@@ -133,27 +160,101 @@ def build_attack_intervals(intervals: list[dict]) -> list[dict]:
     return result
 
 
+def coverage(rows: list[tuple[int, dict, str]], start: datetime.datetime,
+             end: datetime.datetime) -> dict[str, dict]:
+    """
+    Kiekvienam job'ui — įrašų skaičius ir didžiausia pertrauka sekundėmis, įskaitant lango
+    kraštus: be atakų lange nutilęs agentas kitaip atrodytų kaip „nėra klaidingų alertų".
+    """
+    times: dict[str, list[int]] = {}
+    for ts_ns, labels, _ in rows:
+        times.setdefault(labels.get("job", "?"), []).append(ts_ns)
+    edges = (int(start.timestamp() * 10**9), int(end.timestamp() * 10**9))
+    result = {}
+    for job, values in sorted(times.items()):
+        points = [edges[0], *sorted(values), edges[1]]
+        gap_ns = max(b - a for a, b in zip(points, points[1:]))
+        result[job] = {"events": len(values), "max_gap_s": round(gap_ns / 10**9)}
+    return result
+
+
+def _resolve_window(ap: argparse.ArgumentParser, args: argparse.Namespace,
+                    intervals: list[dict]) -> tuple[datetime.datetime, datetime.datetime] | None:
+    """Eksporto langas: --start/--end (be pad) arba intervalai ± pad; None — klaida jau išvesta."""
+    if (args.start is None) != (args.end is None):
+        ap.error("--start ir --end nurodomi kartu")
+    if args.start is not None:
+        if args.start >= args.end:
+            ap.error("--start turi būti anksčiau už --end")
+        if args.pad_minutes is not None:
+            ap.error("--pad-minutes netaikomas, kai langas nurodytas --start/--end")
+        outside = [str(i.get("name") or i.get("technique")) for i in intervals
+                   if _parse(i["start"]) < args.start or _parse(i["end"]) > args.end]
+        if outside:
+            ap.error("intervalai už lango ribų: " + ", ".join(outside))
+        start, end = args.start, args.end
+    elif intervals:
+        pad = datetime.timedelta(minutes=DEFAULT_PAD_MINUTES if args.pad_minutes is None
+                                 else args.pad_minutes)
+        start = min(_parse(i["start"]) for i in intervals) - pad
+        end = max(_parse(i["end"]) for i in intervals) + pad
+    else:
+        print("Nėra lango: nurodykite --ground-truth su intervalais arba --start/--end", file=sys.stderr)
+        return None
+    now = datetime.datetime.now(UTC)
+    if end > now:
+        print(f"Langas baigiasi ateityje ({end.isoformat()}, dabar {now.isoformat(timespec='seconds')}): "
+              "palaukite arba sumažinkite --pad-minutes", file=sys.stderr)
+        return None
+    return start, end
+
+
+def _build_meta(args: argparse.Namespace, start: datetime.datetime, end: datetime.datetime,
+                rows: list[tuple[int, dict, str]], intervals: list[dict], sent: int) -> dict:
+    return {
+        "dataset": args.dataset,
+        "source_name": f"lab live export ({args.ground_truth or 'be atakų langas'})",
+        "start": start.isoformat(), "end": end.isoformat(),
+        "sources": ["live-loki-export"], "dataset_hash": "live-export",
+        "events": len(rows), "attack_events": len(sample_times(intervals)),
+        "loki_entries": sent,
+        "hosts": sorted({lbl.get("host", "") for _, lbl, _ in rows}),
+        "coverage": coverage(rows, start, end),
+        "attack_intervals": build_attack_intervals(intervals),
+        "attack_event_times": sample_times(intervals),
+        "ingested_at": datetime.datetime.now(UTC).isoformat(),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", required=True)
-    ap.add_argument("--ground-truth", required=True)
-    ap.add_argument("--live-loki", default=os.getenv("LIVE_LOKI", "http://localhost:3100"))
-    ap.add_argument("--eval-loki", default=os.getenv("LOKI_URL", "http://localhost:3101"))
+    ap.add_argument("--ground-truth", help="lab/collect_ground_truth.py išvestis (atakų intervalai)")
+    ap.add_argument("--start", type=_window_time,
+                    help="lango pradžia, ISO 8601 su zona (Z arba +02:00); kartu su --end pakeičia "
+                         "langą iš intervalų (be pad), pvz. be atakų (FPR) langui")
+    ap.add_argument("--end", type=_window_time, help="lango pabaiga, ISO 8601 su zona")
+    ap.add_argument("--live-loki", default=os.getenv("LIVE_LOKI", "http://loki:3100"))
+    ap.add_argument("--eval-loki", default=os.getenv("LOKI_URL", "http://loki-eval:3100"))
     ap.add_argument("--results", default=os.getenv("EVAL_RESULTS", "eval-results"))
     ap.add_argument("--datasets", default=os.getenv("EVAL_DATASETS", "datasets"))
-    ap.add_argument("--pad-minutes", type=int, default=30)
+    ap.add_argument("--pad-minutes", type=int,
+                    help=f"paraštė apie intervalus, min (numatyta {DEFAULT_PAD_MINUTES}; ne su --start/--end)")
     ap.add_argument("--no-push", action="store_true", help="tik eksportuoti JSONL, neįkelti į loki-eval")
     args = ap.parse_args(argv)
 
-    gt = json.loads(Path(args.ground_truth).read_text())
+    gt = json.loads(Path(args.ground_truth).read_text()) if args.ground_truth else {}
     intervals = gt.get("intervals", [])
-    if not intervals:
-        return int(not print("Nėra intervalų ground_truth faile"))
-    pad = datetime.timedelta(minutes=args.pad_minutes)
-    start = min(_parse(i["start"]) for i in intervals) - pad
-    end = max(_parse(i["end"]) for i in intervals) + pad
+    window = _resolve_window(ap, args, intervals)
+    if window is None:
+        return 1
+    start, end = window
 
     rows = fetch_window(args.live_loki, start, end)
+    if not rows:
+        print(f"Lange {start.isoformat()} – {end.isoformat()} nėra įrašų: patikrinkite laiką, "
+              "Loki retenciją ir ar agentai siuntė duomenis", file=sys.stderr)
+        return 1
     ds_dir = Path(args.datasets) / "lab" / args.dataset
     ds_dir.mkdir(parents=True, exist_ok=True)
     with open(ds_dir / "events.jsonl", "w") as fh:
@@ -161,29 +262,18 @@ def main(argv: list[str] | None = None) -> int:
             fh.write(json.dumps({"ts": ts_ns, "labels": labels, "line": line}, ensure_ascii=False) + "\n")
 
     sent = 0 if args.no_push else push(args.eval_loki, rows, args.dataset)
-
-    attack_intervals = build_attack_intervals(intervals)
-    meta = {
-        "dataset": args.dataset,
-        "source_name": f"lab live export ({args.ground_truth})",
-        "start": start.isoformat(), "end": end.isoformat(),
-        "sources": ["live-loki-export"], "dataset_hash": "live-export",
-        "events": len(rows), "attack_events": len(sample_times(intervals)),
-        "loki_entries": sent,
-        "hosts": sorted({lbl.get("host", "") for _, lbl, _ in rows}),
-        "attack_intervals": attack_intervals,
-        "attack_event_times": sample_times(intervals),
-        "ingested_at": datetime.datetime.now(UTC).isoformat(),
-    }
+    meta = _build_meta(args, start, end, rows, intervals, sent)
     out_dir = Path(args.results) / args.dataset
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=1))
     print(f"{args.dataset}: {len(rows)} įrašų ({sent} į loki-eval), {len(intervals)} intervalai -> "
           f"{out_dir / 'meta.json'}")
-    print("Toliau: python -m evaluation run --dataset {0} --run-id lab && "
-          "python -m evaluation score --dataset {0} --run-id lab".format(args.dataset))
+    for job, cov in meta["coverage"].items():
+        warn = "  <- ilga pertrauka: patikrinkite agentą" if cov["max_gap_s"] > GAP_WARN_S else ""
+        print(f"  {job}: {cov['events']} įrašų, didžiausia pertrauka {cov['max_gap_s'] / 60:.1f} min{warn}")
+    print(f"Toliau: docker compose --profile eval run --rm evaluator run --dataset {args.dataset} "
+          f"--run-id lab --step 5, po to ... score --dataset {args.dataset} --run-id lab")
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
