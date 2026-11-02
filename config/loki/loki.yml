@@ -13,6 +13,11 @@ server:
   http_listen_port: 3100
   grpc_listen_port: 9096
   log_level: warn
+  # Vieno proceso Loki query-frontend ir querier kalbasi per šį gRPC serverį; numatytoji
+  # 4 MiB riba per maža 5000 Sysmon eilučių atsakymui (~4,4 MB lab paleidime), užklausa
+  # tada baigiasi 504 ir detektorius tyliai negauna eilučių.
+  grpc_server_max_recv_msg_size: 67108864
+  grpc_server_max_send_msg_size: 67108864
 
 common:
   path_prefix: /loki

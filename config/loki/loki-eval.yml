@@ -20,6 +20,9 @@ server:
   http_listen_port: 3100
   grpc_listen_port: 9096
   log_level: warn
+  # Kaip gyvame loki.yml: 5000 Sysmon eilučių atsakymas viršija numatytąją 4 MiB gRPC ribą.
+  grpc_server_max_recv_msg_size: 67108864
+  grpc_server_max_send_msg_size: 67108864
 
 common:
   path_prefix: /loki
