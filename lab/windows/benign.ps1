@@ -41,7 +41,9 @@ while ((Get-Date) -lt $deadline) {
     "benign content $(Get-Date -Format o)" | Set-Content -Path $f
     Remove-Item $f -ErrorAction SilentlyContinue
 
-    # Teisėtas PowerShell scenarijus (4104) — be IEX/DownloadString/-enc
+    # Teisėtas PowerShell scenarijus (4104) — be atsisiuntimų ir užkoduotų komandų.
+    # 4104 įrašo visą šį failą su komentarais: čia nerašykite žodžių, kuriuos ieško
+    # windows_rules._SUSPICIOUS_PS (tests/test_lab_benign.py tai tikrina).
     & { $sum = 1..100 | Measure-Object -Sum; "Labas iš darbo vietos: $($sum.Sum)" } | Out-Null
 
     Start-Sleep -Seconds (Get-Random -Minimum $MinGapSeconds -Maximum $MaxGapSeconds)
