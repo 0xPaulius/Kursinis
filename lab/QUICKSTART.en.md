@@ -125,18 +125,25 @@ docker compose logs -f anomaly-detector            # or the Anomalies tab
 ## 5. Host: score it
 
 Copy `C:\lab-results\ground_truth-*.json` and `defender-*.json` (plus `excluded-*.json` and
-`attire-*/` for the record) back to the repo, then:
+`attire-*/` for the record) into `eval-results/lab-win/raw-<timestamp>/`, then:
 
 ```bash
-python lab/collect_ground_truth.py ground_truth.json lab-results/ground_truth-*.json lab-results/defender-*.json
-docker compose --profile eval up -d loki-eval
-python lab/export_run.py --dataset lab-win --ground-truth ground_truth.json \
-    --live-loki http://localhost:3100 --eval-loki http://localhost:3101
-cd anomaly-detector
-python -m evaluation --loki http://localhost:3101 --results ../eval-results run   --dataset lab-win --run-id atomics
-python -m evaluation --results ../eval-results score  --dataset lab-win --run-id atomics
-python -m evaluation --results ../eval-results report --dataset lab-win --run-id atomics
+RAW=eval-results/lab-win/raw-20261102-150351
+python3 lab/collect_ground_truth.py $RAW/ground_truth.json $RAW/ground_truth-*.json $RAW/defender-*.json
+# Loki has no host port, so the export and the replay run in the evaluator container.
+# Export only after end + pad (default 30 min) has passed.
+docker compose --profile eval run --rm -v "$PWD/lab:/lab:ro" --entrypoint python evaluator \
+    /lab/export_run.py --dataset lab-win --ground-truth /results/lab-win/raw-20261102-150351/ground_truth.json \
+    --live-loki http://loki:3100 --eval-loki http://loki-eval:3100 --results /results --datasets /datasets
+export GIT_SHA=$(git describe --always --dirty)   # recorded in run.json (the container has no .git)
+docker compose --profile eval run --rm evaluator run    --dataset lab-win --run-id atomics --step 5
+docker compose --profile eval run --rm evaluator score  --dataset lab-win --run-id atomics
+docker compose --profile eval run --rm evaluator report --dataset lab-win --run-id atomics
 ```
+
+Use `--step 5` (the live demo `CHECK_INTERVAL`) for lab runs: tests are only 20–90 s apart, and
+with the default 60 s step an alert's first cycle can fall after the next test has started, so
+the episode is credited to the wrong test (seen in the 2026-11-02 run: T1547.001 #7 → #8).
 
 `score` gives precision/recall/F1/FPR per layer, per-technique recall (RQ2), and
 alert counts before/after cooldown.
@@ -152,6 +159,48 @@ How RQ2 recall is scored (`metrics.technique_recall`):
   denominator (listed per test); a test that was detected always counts.
 - Aggregate over techniques with a rule: micro (per test) recall with a Clopper–Pearson 95 % CI,
   and macro (per technique) recall.
+
+## 6. Attack-free window (RQ1 false positives)
+
+Run 25 h of benign activity with no attacks and no operator access; the first hour is the
+statistical layer's warm-up. Before starting:
+- **Finish Windows Update** (reboot the VM if a restart is pending), then pause updates for the
+  window: an automatic restart kills `benign.ps1` mid-window.
+- **Copy the current `lab/windows/benign.ps1`** to the VM. Script Block Logging (4104) records the
+  whole script, comments included; `anomaly-detector/tests/test_lab_benign.py` checks that it
+  raises no alert.
+- **Snapshot** the VM so the window can be repeated:
+  `virsh --connect qemu:///system snapshot-create-as win10-lab pre-benign`.
+- **Host**: keep `SYNTHETIC_TRAFFIC=false`, don't restart containers, keep the host awake with
+  `setsid -f systemd-inhibit --what=sleep:idle --why="FPR window" sleep 26h` (`setsid -f` keeps
+  the lock after the terminal closes).
+- **No operator access** during the window. Remote PowerShell with `-EncodedCommand` is itself a
+  `win_suspicious_powershell` alert; use the VM console if you must look.
+
+From the VM console, in an elevated PowerShell (note the UTC start time):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File C:\kursinis-lab\lab\windows\benign.ps1 -DurationSeconds 90000
+```
+
+The window has no ground-truth intervals, so export it by time (`--start/--end` need a time
+zone, e.g. `Z`; a bare time would mean UTC in the container but local time on the host):
+
+```bash
+docker compose --profile eval run --rm -v "$PWD/lab:/lab:ro" --entrypoint python evaluator \
+    /lab/export_run.py --dataset lab-benign --start 2026-11-03T08:00:00Z --end 2026-11-04T09:00:00Z \
+    --live-loki http://loki:3100 --eval-loki http://loki-eval:3100 --results /results --datasets /datasets
+docker compose --profile eval run --rm evaluator run   --dataset lab-benign --run-id benign --step 5
+docker compose --profile eval run --rm evaluator score --dataset lab-benign --run-id benign
+```
+
+The export fails if the window ends in the future or holds no rows, and prints each job's row
+count and largest gap: a long gap on the `windows` line means the agent stopped, and that stretch
+says nothing about false positives.
+
+Every alert in this window is a false positive: report false alerts per day (after cooldown) and
+the per-window FPR per layer. Add `--ml` to `run` to measure the ML layer (RQ3) on the same data.
+Measure resources (RQ4, `tools/measure_resources.sh`) during the window, with `loki-eval` stopped.
 
 ## Notes
 - `log_volume_spike` stays silent for 1 h after a detector restart (baseline warm-up) — not a miss.

@@ -90,7 +90,7 @@ tools/                               — gen-certs.sh (ca/server/client, `bundle
 ### Tests
 Runtime images contain no pytest — run tests in local uv venvs (Python 3.12, `.venv/` gitignored):
 - One-time: `cd anomaly-detector && uv venv --python 3.12 && uv pip install -r requirements-eval.txt`; `cd dashboard && uv venv --python 3.12 && uv pip install -r requirements.txt pytest`
-- `cd anomaly-detector && .venv/bin/python -m pytest tests/ -q` — 145 tests (rule, statistical, ML, engine, windows, linux incl. real/syslog-forwarded auditd records, eval harness incl. RQ2 technique recall, lab ground-truth merge)
+- `cd anomaly-detector && .venv/bin/python -m pytest tests/ -q` — 160 tests (rule, statistical, ML, engine, windows, linux incl. real/syslog-forwarded auditd records, eval harness incl. RQ2 technique recall and step-aware bootstrap blocks, lab ground-truth merge + time-window export guards, benign-generator contract)
 - `cd dashboard && .venv/bin/python -m pytest tests/ -q` — 137 tests (auth: UserStore scrypt, tokens, roles, throttling, CLI; API: devices, sessions, permissions, detector + endpoint health, traffic counts, alert matching, no-cache headers, device details; status records: strict parser, history, contract with the real `kursinis-status.sh` incl. hostile process names; activity rules: real journal, demo and Windows lines, noise, hostile-line timing; frontend: no inline handlers/scripts, module imports resolve, data-i18n keys in LT and EN)
 
 ## Ports
@@ -153,6 +153,10 @@ Runtime images contain no pytest — run tests in local uv venvs (Python 3.12, `
 - With `COMPOSE_FILE` in `.env` (production mode) every plain `docker compose` command uses the prod override (no demo traffic, 60 s detector, HTTPS-only dashboard/Grafana); delete `COMPOSE_FILE`/`COMPOSE_PROFILES` from `.env` for demos
 - Run `tools/gen-certs.sh` before `docker compose up` on a fresh clone: Docker creates a missing `certs/server` mount root-owned (gen-certs replaces an empty one)
 - Busybox `wget` in the Loki container returns 400 for LogQL with backticks; use the `docker exec dashboard python ...` one-liner from Commands
+- Alloy `loki.source.windowsevent` renders each event into a fixed 16 KiB buffer (`bufferSize = 1 << 14`, v1.20.1 and `main`) and silently skips larger events — no log line. Every non-final part of a multi-part 4104 script block is lost (2026-11-02 lab run: 453 PowerShell/Operational records, seen as `eventRecordID` gaps); Security/Sysmon were complete. Check `eventRecordID` continuity per channel when validating a lab export
+- Loki's single-process gRPC server needs `grpc_server_max_{recv,send}_msg_size` raised (64 MiB in `loki.yml`/`loki-eval.yml`): 5000 Sysmon lines are ~4.4 MB, over the 4 MiB default, so the query 504s and the detector logs `Loki query klaida` and sees no lines
+- Remote commands on the lab VM: PowerShell `-EncodedCommand` is itself a `win_suspicious_powershell` alert (the outer shell logs the command line as a 4104 script block). Copy a `.ps1` whose text doesn't match `windows_rules._SUSPICIOUS_PS` and run it with `-File`; don't connect at all during an attack-free (FPR) window
+- Lab RQ2 replays use `run --step 5`: atomic tests are 20–90 s apart, so a 60 s step can credit an alert episode to the next test
 - Known detection gap: auditd hex-encodes EXECVE arguments containing spaces or quotes, and `linux_rules.py` doesn't decode them, so `bash -c "..."` / `python3 -c '...'` one-liners aren't matched (an inner `bash -i` exec still is)
 - `LaTex/` (gitignored) holds the thesis; `kursinis_final/kursinis_galutinis.tex` documents `ALERT_WEBHOOK_URL`, the Grafana alert rules, the heartbeat path and the syslog template — check it before removing or renaming a documented feature (it still describes Promtail and `/tmp/detector.alive`)
 
