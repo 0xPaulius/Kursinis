@@ -21,8 +21,10 @@ from typing import Callable, Optional
 import attack_catalog
 from common import SAMPLE_LINE_LIMIT, Alert, LokiClient, Selectors, utcnow
 
-# <Data Name="K">V</Data> (EventData) ir <K>V</K> (UserData, pvz. 1102)
-_DATA_RE = re.compile(r'<Data Name="([^"]+)">(.*?)</Data>', re.DOTALL)
+# <Data Name="K">V</Data> (EventData) ir <K>V</K> (UserData, pvz. 1102).
+# Alloy v1.20.1 atributus pateikia su viengubomis kabutėmis (<Data Name='K'>),
+# EVTX/XML — su dvigubomis; priimame abi formas, kad realūs endpoint įrašai pasiektų taisykles.
+_DATA_RE = re.compile(r"""<Data Name=["']([^"']+)["']>(.*?)</Data>""", re.DOTALL)
 _USERDATA_RE = re.compile(r"<(\w+)>([^<]*)</\1>")
 
 _PRIVATE_IP = re.compile(r"^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|::1|fe80:|f[cd])")

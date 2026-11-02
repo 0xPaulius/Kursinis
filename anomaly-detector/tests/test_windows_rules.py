@@ -42,6 +42,21 @@ def test_parse_eventdata_fields():
     assert ev.data["TargetUserName"] == "administrator"
 
 
+def test_parse_eventdata_single_quotes():
+    """Alloy v1.20.1 EventData laukus pateikia su viengubomis kabutėmis
+    (<Data Name='X'>), ne dvigubomis — parseris turi priimti abi formas."""
+    raw = json.dumps({
+        "channel": "Security", "computer": "PC1", "event_id": 4720,
+        "event_data": "<Data Name='TargetUserName'>eviluser</Data>"
+                      "<Data Name='TargetSid'>S-1-5-32-544</Data>"
+                      "<Data Name='SubjectUserName'>Lab</Data>",
+    })
+    ev = parse_event(raw)
+    assert ev.data["TargetUserName"] == "eviluser"
+    assert ev.data["TargetSid"] == "S-1-5-32-544"
+    assert ev.data["SubjectUserName"] == "Lab"
+
+
 def test_parse_userdata_1102():
     ev = parse_event(line("1102_audit_log_cleared"))
     assert ev.event_id == 1102
