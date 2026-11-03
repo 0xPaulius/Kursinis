@@ -10,7 +10,7 @@ import { initAlertDialog } from "./alert-dialog.js";
 import { recentThreats } from "./alert-window.js";
 import { init as initAnomalies, populateLogsHostSelect, renderAnomaliesPage, renderPulseChart, renderRawLogs } from "./pages/anomalies.js";
 import { renderAttackCoverage } from "./pages/attack.js";
-import { closeAttackMenu, enterDevicesPage, init as initDevices, renderDevicesPage } from "./pages/devices.js";
+import { enterDevicesPage, init as initDevices, renderDevicesPage } from "./pages/devices.js";
 import { init as initDeviceDetail, loadDeviceDetail, maybeRefreshDeviceDetail } from "./pages/device-detail.js";
 import { init as initNotifications, load as loadNotificationSettings } from "./pages/notifications.js";
 import { closeRangeMenu, init as initOverview, populateTrafficDeviceSelect, renderAlertPanels, renderMetrics, renderRangeMenu,
@@ -210,10 +210,6 @@ function applyI18n() {
   setText("th-actions",             t("th_actions"));
   setText("devices-add-btn-label",  t("dev_add_btn"));
   setText("devices-connect-btn-label", t("dev_connect_btn"));
-  setText("attack-btn-label",       t("dev_attack_btn"));
-  setText("attack-ssh-label",       t("dev_attack_ssh"));
-  setText("attack-firewall-label",  t("dev_attack_firewall"));
-  setText("devices-demo-btn-label", t("dev_demo_btn"));
   setText("device-modal-title",     t("dev_modal_title"));
   setText("dev-name-label",         t("dev_name_field"));
   setText("dev-ip-label",           t("dev_ip_field"));
@@ -351,12 +347,6 @@ async function init() {
     if (menu && !menu.classList.contains("hidden") &&
         btn && !btn.contains(ev.target) && !menu.contains(ev.target)) {
       closeRangeMenu();
-    }
-    const aBtn = el("attack-btn");
-    const aMenu = el("attack-menu");
-    if (aMenu && !aMenu.classList.contains("hidden") &&
-        aBtn && !aBtn.contains(ev.target) && !aMenu.contains(ev.target)) {
-      closeAttackMenu();
     }
   });
 

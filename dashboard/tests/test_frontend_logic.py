@@ -63,14 +63,12 @@ assert.equal(t("cards_scope")(20), "iš 20 naujausių");
 assert.equal(t("cards_scope")(1), "iš 1 naujausio");
 assert.equal(t("cards_scope")(21), "iš 21 naujausio");
 assert.equal(t("cards_scope")(11), "iš 11 naujausių");
-assert.match(t("dev_demo_sent")(["Web serveris", "Maršrutizatorius"]), /prieš įrenginius „Web serveris“ ir „Maršrutizatorius“/);
-assert.match(t("dev_demo_sent")(["Web serveris"]), /prieš įrenginį „Web serveris“/);
 state.lang = "en";
 assert.equal(alertTitle("win_suspicious_powershell", "LT backend"), "Windows: Suspicious PowerShell Script");
 assert.match(t("map_node_title")("PC", "Online", "16", 2), /Alerts in the last hour: 2/);
 for (const lang of ["lt", "en"]) {
   for (const k of ["health_title", "health_ok", "health_warning", "health_critical", "health_unknown",
-                   "threats_hint", "cards_scope", "dev_demo_view_alerts", "map_node_title"]) {
+                   "threats_hint", "cards_scope", "map_node_title"]) {
     assert.ok(I18N[lang][k] !== undefined, `${lang}.${k}`);
   }
 }

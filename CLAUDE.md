@@ -85,7 +85,7 @@ tools/                               — gen-certs.sh (ca/server/client, `bundle
 1. `docker compose --profile anomaly up -d`
 2. Open dashboard (8080) → Devices tab → "Add device": name + IP + OS (macOS / Windows 11). A per-OS setup tutorial is shown.
 3. Registered devices auto-emit normal syslog (dashboard `syslog_emitter` → syslog-ng) — visible in traffic graphs within ~30s.
-4. "Run attack" dropdown → `POST /api/devices/demo/scenario {attack}` runs a single attack: `ssh_bruteforce` (web-server-01) or `firewall_spike` (router-01). The "Run demo" button ("Paleisti demonstraciją") sends `{attack:"full"}` for the combined multi-stage scenario (SSH brute-force + firewall DROP + error burst). The real anomaly-detector raises alerts on the Anomalies tab within ~10–15 s (`CHECK_INTERVAL=5`); `log_volume_spike` only after the 1 h warm-up (see Gotchas).
+4. Attacks: the dashboard has no attack buttons (the "Run attack"/"Run demo" UI was removed 2026-11-03 for the real lab setup). Real attacks come from the Kali VM (`~/kursinis-demo.sh [spray]` → Windows VM, `lab/kali/attacks.sh`); synthetic ones only via `./demo.sh attack ssh|fw|full` → `POST /api/devices/demo/scenario {attack}`: `ssh_bruteforce` (web-server-01), `firewall_spike` (router-01), `full` = SSH brute-force + firewall DROP + error burst; it needs a registered demo device, else 400. The real anomaly-detector raises alerts on the Anomalies tab within ~10–15 s (`CHECK_INTERVAL=5`); `log_volume_spike` only after the 1 h warm-up (see Gotchas).
 
 ### Tests
 Runtime images contain no pytest — run tests in local uv venvs (Python 3.12, `.venv/` gitignored):

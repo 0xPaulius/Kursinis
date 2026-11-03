@@ -77,10 +77,11 @@ docker compose --profile anomaly up -d
 ./seed_demo.sh   # įkelia demo alertus į dashboard'ą
 ```
 
-Įrenginių skiltyje „Paleisti ataką" mygtukas atveria meniu su konkrečiomis atakomis
-(SSH slaptažodžių ataka, ugniasienės / prievadų skenavimas), o „Testuoti ML detektorių"
-paleidžia pilną daugiapakopį scenarijų. Sugeneruotą kenkėjišką srautą aptinka
-anomaly-detector ir per ~60 s parodo anomalijas „Anomalijų" skiltyje.
+Dashboard'e atakų mygtukų nėra. Tikros atakos leidžiamos iš Kali VM
+(`lab/kali/attacks.sh`), o sintetinės — komanda `./demo.sh attack ssh|fw|full`
+(SSH slaptažodžių ataka, ugniasienės / prievadų skenavimas arba pilnas daugiapakopis
+scenarijus; reikia bent vieno registruoto įrenginio). Kenkėjišką srautą aptinka
+anomaly-detector ir per ~10–15 s parodo anomalijas „Anomalijų" skiltyje.
 
 ### 3a. Realus biuras (gamybinis režimas)
 

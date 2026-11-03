@@ -1,4 +1,4 @@
-// Įrenginių puslapis: žemėlapis, lentelė, įrenginių langai, demonstracinės atakos;
+// Įrenginių puslapis: žemėlapis, lentelė, įrenginių langai;
 // #devices/<raktas> — vieno įrenginio puslapis (pages/device-detail.js).
 
 import { closeDialog, el, openDialog, setText } from "../dom.js";
@@ -36,13 +36,6 @@ export function renderDevicesPage() {
   setText("devices-offline-count", `(${offline})`);
   const offlineBox = el("devices-show-offline");
   if (offlineBox) offlineBox.checked = state.showOfflineDevices;
-
-  // Atakų ir ML testo mygtukai aktyvūs tik jei yra sintetinis (registruotas) įrenginys.
-  const hasSynthetic = devices.some(d => d.source === "registered");
-  const demoBtn = el("devices-demo-btn");
-  if (demoBtn) demoBtn.disabled = !hasSynthetic;
-  const attackBtn = el("attack-btn");
-  if (attackBtn) attackBtn.disabled = !hasSynthetic;
 
   renderDeviceMap();
   renderDeviceTable();
@@ -400,72 +393,8 @@ async function deleteDevice(id, name) {
   }
 }
 
-// Nuoroda „Žiūrėti anomalijas" — tik kai ataka tikrai išsiųsta (ne klaidos ar „nėra įrenginių" atveju).
-function showDemoStatus(msg, sent = false) {
-  const box = el("devices-demo-status");
-  if (box) {
-    box.classList.remove("hidden");
-    box.querySelector("[data-nav]")?.classList.toggle("hidden", !sent);
-    setText("devices-demo-status-text", msg);
-  }
-}
-
-function toggleAttackMenu(ev) {
-  if (ev) ev.stopPropagation();
-  const menu = el("attack-menu");
-  if (menu) menu.classList.toggle("hidden");
-}
-
-export function closeAttackMenu() {
-  const menu = el("attack-menu");
-  if (menu) menu.classList.add("hidden");
-}
-
-// Bendras demonstracinės atakos paleidimas (atakų meniu ir ML testo mygtukas).
-// API grąžina host'ų vardus („web-server-01 + router-01"); rodome įrenginių pavadinimus, kaip žemėlapyje.
-function demoTargetNames(target) {
-  return String(target || "").split(" + ").filter(Boolean)
-    .map(h => (state.devices.find(d => d.hostname === h) || {}).name || h);
-}
-
-async function runDemoAttack(attack, btnId) {
-  // Scenarijus taikomas tik registruotiems (sintetiniams) įrenginiams — realių host'ų nepaliečiame.
-  if (!state.devices.some(d => d.source === "registered")) {
-    showDemoStatus(t("dev_demo_none"));
-    return;
-  }
-  const btn = el(btnId);
-  if (btn) btn.disabled = true;
-  showDemoStatus(t("dev_demo_running"));
-  try {
-    const res = await apiSend("/api/devices/demo/scenario", "POST", { attack });
-    showDemoStatus(t("dev_demo_sent")(demoTargetNames(res.target)), true);
-    // Po kelių sekundžių atnaujiname srautą ir įspėjimus, kad demonstracija būtų matoma.
-    setTimeout(() => { ctx.loadTrafficCurrent(); ctx.loadTrafficHistory(); ctx.loadAlerts(); ctx.loadDevices(); }, 4000);
-  } catch (e) {
-    showDemoStatus(e.message || t("dev_demo_error"));
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-// Atakų meniu pasirinkimas (SSH brute-force / ugniasienės banga).
-function runAttack(attack) {
-  closeAttackMenu();
-  runDemoAttack(attack, "attack-btn");
-}
-
-// „Testuoti ML detektorių" — pilnas daugiapakopis scenarijus.
-function runAttackDemo() {
-  runDemoAttack("full", "devices-demo-btn");
-}
-
 export function init(context) {
   ctx = context;
-  el("attack-btn")?.addEventListener("click", toggleAttackMenu);
-  document.querySelectorAll("[data-attack]").forEach(btn =>
-    btn.addEventListener("click", () => runAttack(btn.dataset.attack)));
-  el("devices-demo-btn")?.addEventListener("click", runAttackDemo);
   el("devices-connect-btn")?.addEventListener("click", openConnectComputer);
   el("devices-add-btn")?.addEventListener("click", openAddDeviceModal);
   el("devices-show-offline")?.addEventListener("change", e => {
