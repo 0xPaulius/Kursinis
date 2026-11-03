@@ -1,9 +1,10 @@
-// Anomalijų puslapis: srauto pulsas, įvykių tipai, chronologija, žali logai.
+// Anomalijų puslapis: srauto pulsas, įvykių tipai, chronologija, raw logai.
 
 import { el, setText } from "../dom.js";
 import { state } from "../state.js";
-import { alertExpl, alertTitle, t } from "../i18n.js";
-import { ANOMALY_CARD_CFG, alertRow } from "../alert-dialog.js";
+import { alertExpl, alertTitle, sevLabel, t } from "../i18n.js";
+import { alertRow } from "../alert-dialog.js";
+import { worstSeverity } from "../alert-window.js";
 import { filteredAlerts, updateSearchUI } from "../shell.js";
 import { applyAxes, areaFill, forget, themeOptions, token, track } from "../charts.js";
 import { LOG_SEV_COLOR } from "../format.js";
@@ -119,22 +120,17 @@ function restylePulseChart(chart, o) {
   applyAxes(chart, o);
 }
 
-// Rizikos spalva ir užrašas įvykio tipo skydeliui (pagal ANOMALY_CARD_CFG.risk).
-const RISK = {
-  critical: { cls: "text-crit", key: "sev_critical" },
-  medium:   { cls: "text-warn", key: "sev_medium" },
-  warning:  { cls: "text-warn", key: "badge_warning" },
-};
-
-// Vienas skydelis kiekvienam iš 3 dažniausių įvykio tipų: skaičius ir rizika.
+// Vienas skydelis kiekvienam iš 3 dažniausių įvykio tipų: skaičius ir aukščiausias tikrasis tų
+// įspėjimų lygis (ne fiksuota tipo „rizika", kuri prieštaravo eilutėms žemiau).
 function renderAnomalyCards() {
   const cardsEl = el("anomaly-cards");
   if (!cardsEl) return;
   cardsEl.textContent = "";
 
-  const counts = {};
-  for (const a of filteredAlerts()) counts[a.alert_type] = (counts[a.alert_type] || 0) + 1;
-  const top3 = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const alerts = filteredAlerts();
+  const byType = {};
+  for (const a of alerts) (byType[a.alert_type] = byType[a.alert_type] || []).push(a);
+  const top3 = Object.entries(byType).sort((a, b) => b[1].length - a[1].length).slice(0, 3);
 
   if (!top3.length) {
     const empty = document.createElement("div");
@@ -144,23 +140,27 @@ function renderAnomalyCards() {
     return;
   }
 
-  top3.forEach(([type, n]) => {
-    const cfg = ANOMALY_CARD_CFG[type] || ANOMALY_CARD_CFG.high_error_rate;
-    const risk = RISK[cfg.risk] || { cls: "text-muted", key: "" };
+  top3.forEach(([type, list]) => {
+    const sample = list[0];   // naujausias: jo backend tekstai (LT) — kai žodyne tipo nėra
+    const worst = worstSeverity(list);
+    const cls = worst ? `sev-${worst}` : "text-muted";
     const panel = document.createElement("div");
     panel.className = "panel stat col-span-12 md:col-span-4";
-    panel.title = alertExpl(type);
+    panel.title = alertExpl(type) || sample.explanation || "";
     const head = document.createElement("div");
     head.className = "panel-h";
     const name = document.createElement("span");
-    name.textContent = alertTitle(type, type);
+    name.textContent = alertTitle(type, sample.title);
     const label = document.createElement("span");
-    label.className = `panel-sub ${risk.cls}`;
-    label.textContent = risk.key ? t(risk.key) : "";
+    label.className = `panel-sub ${cls}`;
+    label.textContent = worst ? sevLabel(worst) : "";
     head.append(name, label);
     const value = document.createElement("div");
-    value.className = `stat-v ${risk.cls}`;
-    value.textContent = String(n);
+    value.className = `stat-v ${cls}`;
+    value.textContent = String(list.length);
+    const scope = document.createElement("small");
+    scope.textContent = t("cards_scope")(alerts.length);
+    value.appendChild(scope);
     panel.append(head, value);
     cardsEl.appendChild(panel);
   });

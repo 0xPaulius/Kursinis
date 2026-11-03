@@ -6,8 +6,9 @@ import { state } from "../state.js";
 import { apiSend } from "../api.js";
 import { t } from "../i18n.js";
 import { numFmt, relTime } from "../format.js";
-import { filteredDevices, navigate } from "../shell.js";
+import { filteredDevices, navigate, updateSearchUI, visibleDevices } from "../shell.js";
 import { token } from "../charts.js";
+import { recentAlertsForDevice } from "../alert-window.js";
 import { openDeviceDetail, renderDeviceDetail } from "./device-detail.js";
 import { deviceKey, OS_META, sourceLabel } from "./device-meta.js";
 
@@ -29,6 +30,13 @@ export function renderDevicesPage() {
   setText("devices-total",  String(devices.length));
   setText("devices-online", String(online));
 
+  // Neaktyvūs (be logų per 5 min) paslėpti; jungiklis rodomas tik kai tokių yra.
+  const offline = devices.length - online;
+  el("devices-offline-toggle")?.classList.toggle("hidden", offline === 0 && !state.showOfflineDevices);
+  setText("devices-offline-count", `(${offline})`);
+  const offlineBox = el("devices-show-offline");
+  if (offlineBox) offlineBox.checked = state.showOfflineDevices;
+
   // Atakų ir ML testo mygtukai aktyvūs tik jei yra sintetinis (registruotas) įrenginys.
   const hasSynthetic = devices.some(d => d.source === "registered");
   const demoBtn = el("devices-demo-btn");
@@ -40,10 +48,11 @@ export function renderDevicesPage() {
   renderDeviceTable();
 }
 
-function deviceNodeColor(d) {
-  if (d.alert_count > 0) return token("--crit");   // su įspėjimais
-  if (d.online)         return token("--ok");      // aktyvus
-  return token("--text-dim");                      // neaktyvus
+// Raudona — tik dėl paskutinės valandos įspėjimų (sena istorija mazgo nebedažo), kad ataka būtų matoma.
+function deviceNodeColor(d, recentAlerts) {
+  if (recentAlerts > 0) return token("--crit");   // su įspėjimais per paskutinę valandą
+  if (d.online)        return token("--ok");      // aktyvus
+  return token("--text-dim");                     // neaktyvus
 }
 
 function renderDeviceMap() {
@@ -53,11 +62,14 @@ function renderDeviceMap() {
 
   const clear = (node) => { while (node.firstChild) node.removeChild(node.firstChild); };
 
-  const devices = state.devices;
+  const devices = visibleDevices();
   if (!devices.length) {
     clear(host);
     host.classList.add("hidden");
-    if (emptyEl) { emptyEl.classList.remove("hidden"); emptyEl.textContent = t("map_empty"); }
+    if (emptyEl) {
+      emptyEl.classList.remove("hidden");
+      emptyEl.textContent = state.devices.length ? t("dev_none_online") : t("map_empty");
+    }
     return;
   }
   host.classList.remove("hidden");
@@ -117,16 +129,21 @@ function renderDeviceMap() {
     const d = devices[i];
     const r = 22;
     const name = d.name.length > 16 ? d.name.slice(0, 15) + "…" : d.name;
+    const recent = recentAlertsForDevice(state.windowAlerts, d).length;
     const g = svgEl("g", { class: "map-node", "data-idx": String(i), style: "cursor:pointer" });
+    const tip = svgEl("title", {});
+    tip.textContent = t("map_node_title")(d.name, t(d.online ? "dev_status_online" : "dev_status_offline"),
+                                           numFmt(d.logs_5m || 0), recent);
+    g.appendChild(tip);
     g.appendChild(svgEl("circle", {
       cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: String(r),
-      fill: deviceNodeColor(d),
+      fill: deviceNodeColor(d, recent),
     }));
     const countT = svgEl("text", {
       x: p.x.toFixed(1), y: (p.y + 1).toFixed(1), "text-anchor": "middle",
       "dominant-baseline": "middle", fill: "#fff", "font-size": "11", "font-weight": "700",
     });
-    countT.textContent = String(d.logs_5m);
+    countT.textContent = recent > 0 ? String(recent) : "";   // skaičius mazge — tik įspėjimai
     g.appendChild(countT);
     const nameT = svgEl("text", {
       x: p.x.toFixed(1), y: (p.y + r + 14).toFixed(1), "text-anchor": "middle",
@@ -147,13 +164,14 @@ function renderDeviceTable() {
   if (!tbody) return;
   tbody.textContent = "";
 
-  const devs = filteredDevices();
+  const devs = visibleDevices(filteredDevices());
   if (!devs.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
     td.colSpan = 7;
     td.className = "empty";
-    td.textContent = state.devices.length ? `0 ${state.lang === "lt" ? "rezultatų" : "results"}` : t("map_empty");
+    td.textContent = !state.devices.length ? t("map_empty")
+      : state.search ? `0 ${state.lang === "lt" ? "rezultatų" : "results"}` : t("dev_none_online");
     tr.appendChild(td);
     tbody.appendChild(tr);
     return;
@@ -382,10 +400,12 @@ async function deleteDevice(id, name) {
   }
 }
 
-function showDemoStatus(msg) {
+// Nuoroda „Žiūrėti anomalijas" — tik kai ataka tikrai išsiųsta (ne klaidos ar „nėra įrenginių" atveju).
+function showDemoStatus(msg, sent = false) {
   const box = el("devices-demo-status");
   if (box) {
     box.classList.remove("hidden");
+    box.querySelector("[data-nav]")?.classList.toggle("hidden", !sent);
     setText("devices-demo-status-text", msg);
   }
 }
@@ -402,6 +422,12 @@ export function closeAttackMenu() {
 }
 
 // Bendras demonstracinės atakos paleidimas (atakų meniu ir ML testo mygtukas).
+// API grąžina host'ų vardus („web-server-01 + router-01"); rodome įrenginių pavadinimus, kaip žemėlapyje.
+function demoTargetNames(target) {
+  return String(target || "").split(" + ").filter(Boolean)
+    .map(h => (state.devices.find(d => d.hostname === h) || {}).name || h);
+}
+
 async function runDemoAttack(attack, btnId) {
   // Scenarijus taikomas tik registruotiems (sintetiniams) įrenginiams — realių host'ų nepaliečiame.
   if (!state.devices.some(d => d.source === "registered")) {
@@ -413,7 +439,7 @@ async function runDemoAttack(attack, btnId) {
   showDemoStatus(t("dev_demo_running"));
   try {
     const res = await apiSend("/api/devices/demo/scenario", "POST", { attack });
-    showDemoStatus(t("dev_demo_sent")(res.target));
+    showDemoStatus(t("dev_demo_sent")(demoTargetNames(res.target)), true);
     // Po kelių sekundžių atnaujiname srautą ir įspėjimus, kad demonstracija būtų matoma.
     setTimeout(() => { ctx.loadTrafficCurrent(); ctx.loadTrafficHistory(); ctx.loadAlerts(); ctx.loadDevices(); }, 4000);
   } catch (e) {
@@ -442,6 +468,11 @@ export function init(context) {
   el("devices-demo-btn")?.addEventListener("click", runAttackDemo);
   el("devices-connect-btn")?.addEventListener("click", openConnectComputer);
   el("devices-add-btn")?.addEventListener("click", openAddDeviceModal);
+  el("devices-show-offline")?.addEventListener("change", e => {
+    state.showOfflineDevices = e.target.checked;
+    updateSearchUI();
+    renderDevicesPage();
+  });
   el("dev-save-btn")?.addEventListener("click", submitAddDevice);
   el("device-tut-os")?.addEventListener("change", e => renderTutorial(e.target.value));
   el("device-modal")?.addEventListener("click", onDeviceModalBackdrop);

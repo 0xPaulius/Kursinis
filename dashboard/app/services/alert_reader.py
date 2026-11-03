@@ -10,6 +10,7 @@ import logging
 import os
 from typing import Any
 
+from app.log_selectors import valid_host
 from app.models.schemas import AlertItem
 
 logger = logging.getLogger(__name__)
@@ -32,8 +33,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "Tai gali būti bandymas atspėti slaptažodį."
         ),
         "recommendation": (
-            "Rekomenduojama: peržiūrėkite, ar prisijungimas iš nurodyto IP yra leistinas. "
-            "Jei ne — blokuokite jį ugniasienėje ir pakeiskite slaptažodžius."
+            "Patikrinkite, ar prisijungimas iš nurodyto IP adreso yra leistinas. "
+            "Jei ne — užblokuokite jį ugniasienėje ir pakeiskite slaptažodžius."
         ),
     },
     "invalid_user_scan": {
@@ -43,8 +44,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "Tai gali reikšti, kad kas nors ieško silpnų vietų jūsų sistemoje."
         ),
         "recommendation": (
-            "Rekomenduojama: patikrinkite, ar nurodyta IP priklausanti jūsų organizacijai. "
-            "Jei ne — blokuokite ir informuokite IT specialistą."
+            "Patikrinkite, ar nurodytas IP adresas priklauso jūsų organizacijai. "
+            "Jei ne — užblokuokite jį ir informuokite IT specialistą."
         ),
     },
     "firewall_spike": {
@@ -54,18 +55,18 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "Gali būti tinklo ataka arba konfigūracijos problema."
         ),
         "recommendation": (
-            "Rekomenduojama: informuokite IT specialistą. "
+            "Informuokite IT specialistą. "
             "Jei sistema dirba lėtai — tai gali būti susiję."
         ),
     },
     "log_volume_spike": {
-        "title": "Neįprastai daug sistemos žinučių",
+        "title": "Neįprastai daug sistemos logų",
         "explanation": (
-            "Sistema generuoja žymiai daugiau žinučių nei įprastai. "
-            "Tai gali reikšti problemą arba padidėjusį apkrovimą."
+            "Sistema generuoja žymiai daugiau logų nei įprastai. "
+            "Tai gali reikšti problemą arba padidėjusią apkrovą."
         ),
         "recommendation": (
-            "Rekomenduojama: patikrinkite, ar sistema veikia normaliai. "
+            "Patikrinkite, ar sistema veikia normaliai. "
             "Jei lėta ar kyla klaidų — kreipkitės į IT specialistą."
         ),
     },
@@ -76,7 +77,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "Kai kurios paslaugos gali veikti netinkamai."
         ),
         "recommendation": (
-            "Rekomenduojama: patikrinkite, ar visos programos ir paslaugos veikia. "
+            "Patikrinkite, ar visos programos ir paslaugos veikia. "
             "Esant problemoms — kreipkitės į IT specialistą."
         ),
     },
@@ -88,8 +89,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "Tai gali būti bandymas atspėti slaptažodį."
         ),
         "recommendation": (
-            "Rekomenduojama: patikrinkite nurodytą IP ir, jei jis nepatikimas, "
-            "blokuokite jį ir peržiūrėkite paskyrų saugumą."
+            "Pakeiskite atakuotų paskyrų slaptažodžius, jei jie silpni. Jei šaltinio IP adresas "
+            "nurodytas ir nepatikimas — užblokuokite jį."
         ),
     },
     "win_password_spray": {
@@ -99,7 +100,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "Būdinga slaptažodžių purškimo (password spraying) atakai."
         ),
         "recommendation": (
-            "Rekomenduojama: blokuokite šaltinį ir įjunkite paskyrų užrakinimo politiką."
+            "Nustatykite, kad paskyros būtų užrakinamos po kelių nesėkmingų bandymų. "
+            "Jei šaltinio IP adresas nurodytas — užblokuokite jį."
         ),
     },
     "win_account_lockout": {
@@ -108,7 +110,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "Windows paskyra užrakinta dėl daugkartinių nesėkmingų bandymų (įvykis 4740)."
         ),
         "recommendation": (
-            "Rekomenduojama: išsiaiškinkite, ar tai teisėtas vartotojas, ar ataka."
+            "Išsiaiškinkite, ar tai teisėtas vartotojas, ar ataka."
         ),
     },
     "win_account_created": {
@@ -118,17 +120,17 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "Jei to nedarė administratorius — gali būti įsilaužimo pėdsakas."
         ),
         "recommendation": (
-            "Rekomenduojama: patikrinkite, ar paskyra sukurta teisėtai."
+            "Patikrinkite, ar paskyrą sukūrė administratorius."
         ),
     },
     "win_admin_group_add": {
         "title": "Windows: narys įtrauktas į administratorius",
         "explanation": (
             "Vartotojas įtrauktas į lokalių administratorių grupę (įvykis 4732). "
-            "Tai teisių eskalavimo požymis."
+            "Tai gali reikšti, kad kažkas bando gauti administratoriaus teises."
         ),
         "recommendation": (
-            "Rekomenduojama: skubiai patikrinkite, ar pakeitimas autorizuotas."
+            "Skubiai išsiaiškinkite, ar šį pakeitimą atliko administratorius."
         ),
     },
     "win_audit_log_cleared": {
@@ -138,7 +140,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "Užpuolikai taip slepia pėdsakus."
         ),
         "recommendation": (
-            "Rekomenduojama: traktuokite kaip galimą incidentą ir ištirkite įrenginį."
+            "Laikykite tai galimu įsilaužimu: atjunkite kompiuterį nuo tinklo "
+            "ir kreipkitės į IT specialistą."
         ),
     },
     "win_suspicious_powershell": {
@@ -148,7 +151,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "pvz. kodo parsisiuntimas ar užmaskavimas."
         ),
         "recommendation": (
-            "Rekomenduojama: peržiūrėkite scenarijų ir izoliuokite įrenginį, jei kenkėjiškas."
+            "Peržiūrėkite scenarijų. Jei jo neatpažįstate, atjunkite kompiuterį nuo tinklo "
+            "ir kreipkitės į IT specialistą."
         ),
     },
     "win_discovery_burst": {
@@ -158,17 +162,17 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "(whoami, net, ipconfig ir pan.) — būdinga po įsilaužimo."
         ),
         "recommendation": (
-            "Rekomenduojama: patikrinkite, kas vykdė komandas šiame įrenginyje."
+            "Patikrinkite, kas vykdė komandas šiame įrenginyje."
         ),
     },
     "win_lolbin_network": {
         "title": "Windows: sistemos įrankis jungiasi į internetą",
         "explanation": (
-            "Legitimus Windows įrankis (pvz. rundll32, certutil) jungėsi į išorinį adresą. "
-            "Taip dažnai parsiunčiami kenkėjiški įrankiai."
+            "Integruotas Windows įrankis (pvz. rundll32, certutil) jungėsi į išorinį adresą. "
+            "Taip dažnai parsiunčiamos kenkėjiškos programos."
         ),
         "recommendation": (
-            "Rekomenduojama: patikrinkite paskirties adresą ir procesą."
+            "Patikrinkite, į kokį adresą jungtasi ir kuri programa tai darė."
         ),
     },
     "win_startup_persistence": {
@@ -178,7 +182,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "taip kenkėjiška programa užsitikrina paleidimą po perkrovimo."
         ),
         "recommendation": (
-            "Rekomenduojama: patikrinkite failą ir pašalinkite, jei neatpažįstamas."
+            "Patikrinkite failą ir pašalinkite jį, jei neatpažįstate."
         ),
     },
     # --- Linux galinių įrenginių (auditd) įspėjimai ---
@@ -186,10 +190,10 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "title": "Linux: nesėkmingi sudo bandymai",
         "explanation": (
             "Kelis kartus nepavyko gauti administratoriaus teisių (sudo/su). "
-            "Gali būti bandymas išsikelti teises."
+            "Gali būti, kad kažkas bando atspėti slaptažodį."
         ),
         "recommendation": (
-            "Rekomenduojama: patikrinkite, ar tai darė pats vartotojas."
+            "Patikrinkite, ar tai darė pats vartotojas."
         ),
     },
     "linux_account_created": {
@@ -199,7 +203,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "Jei to nedarė administratorius — gali būti įsilaužimo pėdsakas."
         ),
         "recommendation": (
-            "Rekomenduojama: patikrinkite, ar paskyra sukurta teisėtai."
+            "Patikrinkite, ar paskyrą sukūrė administratorius."
         ),
     },
     "linux_suspicious_execve": {
@@ -209,7 +213,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "ar nc -e) — dažnas įsilaužėlio žingsnis."
         ),
         "recommendation": (
-            "Rekomenduojama: peržiūrėkite komandą ir izoliuokite serverį, jei ji neatpažįstama."
+            "Peržiūrėkite komandą. Jei jos neatpažįstate, atjunkite serverį nuo tinklo "
+            "ir kreipkitės į IT specialistą."
         ),
     },
     "linux_discovery_burst": {
@@ -219,7 +224,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "(whoami, id, uname ir pan.) — būdinga po įsilaužimo."
         ),
         "recommendation": (
-            "Rekomenduojama: patikrinkite, kas vykdė komandas šiame serveryje."
+            "Patikrinkite, kas vykdė komandas šiame serveryje."
         ),
     },
 }
@@ -227,7 +232,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
 _DEFAULT_TRANSLATION = {
     "title": "Sistemos įspėjimas",
     "explanation": "Aptikta neįprasta sistemos veikla.",
-    "recommendation": "Rekomenduojama: kreipkitės į IT specialistą dėl papildomo patikrinimo.",
+    "recommendation": "Kreipkitės į IT specialistą dėl papildomo patikrinimo.",
 }
 
 
@@ -255,6 +260,45 @@ def _alert_id(raw: dict[str, Any]) -> str:
     return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
+# Taisyklių tipai, kuriems detektorius nenurodo source_host: užpultas įrenginys yra pavyzdinėse
+# eilutėse — Windows JSON lauke "computer" (lygus Loki host etiketei), syslog šablono 2-ame žodyje
+# (${HOST}). Statistiniams tipams niekada: jų eilutės dažniausiai iš šio PC, tad visos sistemos
+# šuolis būtų priskirtas jam (ir parodytų tikrą jo vardą, kurį UI slepia).
+_HOST_FROM_WINDOWS_SAMPLES = frozenset({"win_failed_logon_bruteforce", "win_password_spray"})
+_HOST_FROM_SYSLOG_SAMPLES = frozenset({"invalid_user_scan", "firewall_spike"})
+_MAX_SAMPLE_HOSTS = 3
+
+
+def _sample_host(alert_type: str, line: str) -> str:
+    if alert_type in _HOST_FROM_WINDOWS_SAMPLES:
+        try:
+            obj = json.loads(line)
+        except (ValueError, RecursionError):
+            return ""
+        host = obj.get("computer") if isinstance(obj, dict) else None
+        return host if isinstance(host, str) else ""
+    parts = line.split(maxsplit=2)
+    return parts[1] if len(parts) >= 2 else ""
+
+
+def _derived_host(raw: dict[str, Any]) -> str:
+    """Užpultas įrenginys iš pavyzdinių eilučių; eilutės nepatikimos, tad tik valid_host() vardai."""
+    alert_type = raw.get("alert_type")
+    if alert_type not in _HOST_FROM_WINDOWS_SAMPLES and alert_type not in _HOST_FROM_SYSLOG_SAMPLES:
+        return ""
+    hosts: list[str] = []
+    for line in raw.get("sample_lines") or []:
+        host = _sample_host(alert_type, line) if isinstance(line, str) else ""
+        if host and valid_host(host) and host not in hosts:
+            hosts.append(host)
+            if len(hosts) > _MAX_SAMPLE_HOSTS:
+                break
+    if alert_type == "firewall_spike":
+        # Visos sistemos DROP suma: pavyzdžiai gali būti ir iš pašalinių host'ų — tik vienbalsiai.
+        return hosts[0] if len(hosts) == 1 else ""
+    return ", ".join(hosts[:_MAX_SAMPLE_HOSTS])
+
+
 def _make_alert_item(raw: dict[str, Any]) -> AlertItem:
     alert_type = raw.get("alert_type", "unknown")
     title, explanation, recommendation = _translate(alert_type)
@@ -267,7 +311,8 @@ def _make_alert_item(raw: dict[str, Any]) -> AlertItem:
         explanation=explanation,
         recommendation=recommendation,
         source_ip=raw.get("source_ip", ""),
-        source_host=raw.get("source_host", ""),
+        # ID skaičiuojamas iš išsaugoto įrašo (raw nekeičiamas), tad nuo išvesto host nepriklauso.
+        source_host=raw.get("source_host") or _derived_host(raw),
         detection_method=raw.get("detection_method", ""),
         details=raw.get("details", {}),
         sample_lines=raw.get("sample_lines", []) or [],

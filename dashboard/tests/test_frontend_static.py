@@ -43,3 +43,14 @@ def test_static_labels_exist_in_both_languages():
     for key in set(DATA_I18N.findall((STATIC / "index.html").read_text(encoding="utf-8"))):
         key_re = re.compile(rf"^\s+{re.escape(key)}:", re.MULTILINE)
         assert key_re.search(lt) and key_re.search(en), key
+
+
+def test_raw_logs_and_technical_labels_stay_english_in_lithuanian():
+    # Naudotojo sprendimas: „raw logs" (ne „žali logai") ir techninės informacijos laukų
+    # pavadinimai angliškai abiejose kalbose (detailLabel() skaito tik EN žodyną).
+    i18n = (STATIC / "js" / "i18n.js").read_text(encoding="utf-8")
+    for path in (STATIC / "index.html", STATIC / "js" / "i18n.js"):
+        assert not re.search(r"(?i)žal\w*\s+(log|įraš)", path.read_text(encoding="utf-8")), path.name
+    lithuanian = i18n[i18n.index("  lt: {"):i18n.index("  en: {")]
+    assert "detail_labels" not in lithuanian
+    assert "I18N.en.detail_labels" in i18n

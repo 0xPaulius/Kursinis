@@ -190,6 +190,28 @@ def test_windows_events(entry, expected):
     assert found(entry) == expected
 
 
+
+def win_single_quoted(event_id: int, data: dict, channel: str = "Security", **extra) -> dict:
+    """Alloy v1.20.1 rašo <Data Name='K'> (viengubos kabutės) — taip atrodo gyvo lab VM eilutės."""
+    entry = win(event_id, data, channel, **extra)
+    obj = json.loads(entry["line"])
+    obj["event_data"] = "".join(f"<Data Name='{k}'>{v}</Data>" for k, v in data.items())
+    return {**entry, "line": json.dumps(obj)}
+
+
+@pytest.mark.parametrize("entry, expected", [
+    (win_single_quoted(1, {"Image": "C:\\Windows\\System32\\notepad.exe", "CommandLine": "notepad.exe /A",
+                           "User": "DESKTOP-2PBNCEJ\\Lab"}, channel="Microsoft-Windows-Sysmon/Operational"),
+     ("command", "DESKTOP-2PBNCEJ\\Lab", "notepad.exe: notepad.exe /A")),
+    (win_single_quoted(4720, {"TargetUserName": "backdoor", "SubjectUserName": "Lab"}),
+     ("account", "backdoor", "User backdoor created by Lab")),
+    (win_single_quoted(4104, {"ScriptBlockText": "IEX (New-Object Net.WebClient)"},
+                       channel="Microsoft-Windows-PowerShell/Operational", levelText="Warning"),
+     ("script", "", "Suspicious PowerShell: IEX (New-Object Net.WebClient)")),
+], ids=["sysmon-1", "4720", "4104-warning"])
+def test_windows_events_with_single_quoted_eventdata(entry, expected):
+    assert found(entry) == expected
+
 @pytest.mark.parametrize("entry", [
     win(4624, {"TargetUserName": "SYSTEM", "LogonType": "5"}),
     win(4624, {"TargetUserName": "jdoe", "LogonType": "3"}),
