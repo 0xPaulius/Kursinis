@@ -2,7 +2,7 @@
 
 import { el, setText } from "./dom.js";
 import { state } from "./state.js";
-import { alertTitle, t } from "./i18n.js";
+import { alertTitle, serverText, serviceLabel, t } from "./i18n.js";
 import { applyTheme } from "./charts.js";
 
 const PAGES = ["dashboard", "anomalies", "devices", "attack", "messages"];
@@ -165,7 +165,8 @@ export function renderHealth() {
   const level = ["ok", "warning", "critical"].includes(overall) ? overall : "unknown";
   label.textContent = t("health_" + level);
   badgeEl.append(dot, label);
-  badgeEl.title = [t("health_title"), ...(services || []).map(s => `${s.label}: ${s.message}`)].join("\n");
+  badgeEl.title = [t("health_title"),
+                   ...(services || []).map(s => `${serviceLabel(s)}: ${serverText(s.message)}`)].join("\n");
 }
 
 function alertMatchesQuery(a, q) {

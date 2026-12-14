@@ -4,7 +4,7 @@
 import { closeDialog, el, openDialog, setText } from "../dom.js";
 import { state } from "../state.js";
 import { apiSend } from "../api.js";
-import { t } from "../i18n.js";
+import { serverText, t } from "../i18n.js";
 import { numFmt, relTime } from "../format.js";
 import { filteredDevices, navigate, updateSearchUI, visibleDevices } from "../shell.js";
 import { token } from "../charts.js";
@@ -333,7 +333,7 @@ async function submitAddDevice() {
     navigate("devices");
     showDeviceTutorial(device);
   } catch (e) {
-    showErr(e.message || t("dev_err_ip"));
+    showErr(serverText(e.message) || t("dev_err_ip"));
   } finally {
     if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = t("dev_save"); }
   }

@@ -13,6 +13,7 @@ export const state = {
   showAllAlerts:false,   // ar chronologijoje rodome visą istoriją
   rawLogs:      [],      // raw log įrašai iš Loki („Visi logai" rodinys)
   logsHost:     "",      // pasirinktas įrenginys logų rodiniui
+  attackCoverage: null,  // /api/attack/coverage atsakymas (ATT&CK puslapis)
   devices:      [],
   showOfflineDevices: false, // Įrenginių skiltis rodo tik aktyvius, nebent pažymėta
   collector:    null,

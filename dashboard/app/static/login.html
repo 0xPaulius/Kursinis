@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Prisijungimas — Logų analizė</title>
+<title data-i18n="login_page_title">Prisijungimas — Logų analizė</title>
 <script src="/static/js/theme-boot.js"></script>
 <link rel="stylesheet" href="/static/css/theme.css">
 <link rel="stylesheet" href="/static/fonts/fonts.css">
@@ -12,13 +12,15 @@
 </head>
 <body class="min-h-screen flex items-center justify-center p-4">
 
+<button type="button" id="lang-btn" class="btn btn-icon fixed top-4 right-4" data-i18n="lang_switch">EN</button>
+
 <div class="w-full max-w-sm">
   <div class="text-center mb-6">
     <div class="inline-flex items-center justify-center w-11 h-11 rounded-md bg-accent mb-3">
       <span class="material-symbols-outlined ms-fill text-white text-[24px]">security</span>
     </div>
-    <h1 class="text-[18px] font-medium text-strong">Logų analizė</h1>
-    <p class="text-muted mt-1">Prisijunkite prie sistemos</p>
+    <h1 class="text-[18px] font-medium text-strong" data-i18n="title">Logų analizė</h1>
+    <p class="text-muted mt-1" data-i18n="login_subtitle">Prisijunkite prie sistemos</p>
   </div>
 
   <div class="panel p-6">
@@ -29,27 +31,27 @@
       </div>
 
       <div>
-        <label for="username" class="lbl">Vartotojo vardas</label>
+        <label for="username" class="lbl" data-i18n="login_username">Vartotojo vardas</label>
         <input id="username" name="username" type="text" autocomplete="username" maxlength="64"
           class="input" placeholder="admin">
-        <p id="username-err" class="hidden mt-1 text-[12px] text-crit"></p>
+        <p id="username-err" class="hidden mt-1 text-[12px] text-crit" data-i18n="login_err_username">Vartotojo vardas negali būti tuščias</p>
       </div>
 
       <div>
-        <label for="password" class="lbl">Slaptažodis</label>
+        <label for="password" class="lbl" data-i18n="login_password">Slaptažodis</label>
         <div class="relative">
           <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128"
             class="input pr-16" placeholder="••••••••">
-          <button type="button" id="toggle-pw" class="link-btn absolute right-2 top-1/2 -translate-y-1/2 select-none">Rodyti</button>
+          <button type="button" id="toggle-pw" class="link-btn absolute right-2 top-1/2 -translate-y-1/2 select-none" data-i18n="login_show">Rodyti</button>
         </div>
-        <p id="password-err" class="hidden mt-1 text-[12px] text-crit"></p>
+        <p id="password-err" class="hidden mt-1 text-[12px] text-crit" data-i18n="login_err_password">Slaptažodis negali būti tuščias</p>
       </div>
 
-      <button type="submit" id="submit-btn" class="btn btn-primary w-full h-9 justify-center">Prisijungti</button>
+      <button type="submit" id="submit-btn" class="btn btn-primary w-full h-9 justify-center" data-i18n="login_submit">Prisijungti</button>
     </form>
   </div>
 
-  <p class="text-center text-[12px] text-dim mt-5">
+  <p class="text-center text-[12px] text-dim mt-5" data-i18n="login_footer">
     Logų analizės ir anomalijų aptikimo sistema &mdash; VU ISKS kursinis darbas
   </p>
 </div>

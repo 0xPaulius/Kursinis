@@ -148,7 +148,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "title": "Windows: įtartinas PowerShell scenarijus",
         "explanation": (
             "Įvykdytas PowerShell scenarijus su įtartinais požymiais (įvykis 4104), "
-            "pvz. kodo parsisiuntimas ar užmaskavimas."
+            "pvz. užmaskuotas kodas ar paslėptas langas."
         ),
         "recommendation": (
             "Peržiūrėkite scenarijų. Jei jo neatpažįstate, atjunkite kompiuterį nuo tinklo "
@@ -183,6 +183,49 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "recommendation": (
             "Patikrinkite failą ir pašalinkite jį, jei neatpažįstate."
+        ),
+    },
+    "win_autostart_registry": {
+        "title": "Windows: pakeistas automatinės paleisties įrašas registre",
+        "explanation": (
+            "Registre pakeistas įrašas, pagal kurį programa paleidžiama įjungus kompiuterį ar "
+            "prisijungus (pvz. Run, RunOnce). Taip kenkėjiška programa užsitikrina paleidimą "
+            "po perkrovimo; tokį įrašą palieka ir kai kurios diegiamos programos."
+        ),
+        "recommendation": (
+            "Patikrinkite, kokia programa įrašyta ir ar ją diegėte. "
+            "Jei jos neatpažįstate, pašalinkite įrašą."
+        ),
+    },
+    "win_download_tool": {
+        "title": "Windows: sistemos programa siunčiasi failą",
+        "explanation": (
+            "Windows programa (pvz. bitsadmin, certutil, curl) paleista su tinklo adresu "
+            "ir siunčiasi failą. Užpuolikai taip parsisiunčia savo įrankius."
+        ),
+        "recommendation": (
+            "Patikrinkite, kas paleido komandą ir iš kokio adreso siųstas failas."
+        ),
+    },
+    "win_powershell_download": {
+        "title": "Windows: PowerShell scenarijus su atsisiuntimo komanda",
+        "explanation": (
+            "PowerShell scenarijuje yra komanda, kuri siunčiasi failą ar kodą iš tinklo (įvykis 4104). "
+            "Užpuolikai taip parsisiunčia savo įrankius; tokių komandų būna ir administravimo scenarijuose."
+        ),
+        "recommendation": (
+            "Peržiūrėkite scenarijų ir adresą. Jei jų neatpažįstate, atjunkite kompiuterį nuo tinklo "
+            "ir kreipkitės į IT specialistą."
+        ),
+    },
+    "win_account_renamed": {
+        "title": "Windows: paskyra pervadinta",
+        "explanation": (
+            "Pakeistas Windows paskyros vardas (įvykis 4781). "
+            "Užpuolikai taip slepia savo naudojamą paskyrą."
+        ),
+        "recommendation": (
+            "Patikrinkite, ar paskyrą pervadino administratorius."
         ),
     },
     # --- Linux galinių įrenginių (auditd) įspėjimai ---

@@ -259,6 +259,23 @@ export const I18N = {
     logs_subtitle:      "Naujausi aptikti sistemos žurnalo įrašai",
     logs_empty:         "Logų nėra",
     logs_refresh:       "Atnaujinti",
+    // Prisijungimo puslapis (login.html)
+    login_page_title:   "Prisijungimas — Logų analizė",
+    login_subtitle:     "Prisijunkite prie sistemos",
+    login_username:     "Vartotojo vardas",
+    login_password:     "Slaptažodis",
+    login_show:         "Rodyti",
+    login_hide:         "Slėpti",
+    login_submit:       "Prisijungti",
+    login_signing_in:   "Jungiamasi...",
+    login_footer:       "Logų analizės ir anomalijų aptikimo sistema — VU ISKS kursinis darbas",
+    login_err_username: "Vartotojo vardas negali būti tuščias",
+    login_err_password: "Slaptažodis negali būti tuščias",
+    login_err_invalid:  "Neteisingas vartotojo vardas arba slaptažodis",
+    login_err_required: "Užpildykite visus laukus",
+    login_err_throttled: s => (s ? `Per daug bandymų. Bandykite po ${s} s.` : "Per daug bandymų. Bandykite vėliau."),
+    login_err_server:   "Serverio klaida. Bandykite vėliau.",
+    login_err_network:  "Nepavyko prisijungti prie serverio. Patikrinkite ryšį.",
     methods: {
       rule:        "Taisyklė",
       statistical: "Statistinis",
@@ -521,6 +538,22 @@ export const I18N = {
     logs_subtitle:      "Latest detected system log entries",
     logs_empty:         "No logs",
     logs_refresh:       "Refresh",
+    login_page_title:   "Sign in — Log Analysis",
+    login_subtitle:     "Sign in to the system",
+    login_username:     "Username",
+    login_password:     "Password",
+    login_show:         "Show",
+    login_hide:         "Hide",
+    login_submit:       "Sign in",
+    login_signing_in:   "Signing in...",
+    login_footer:       "Log analysis and anomaly detection system — VU ISKS course paper",
+    login_err_username: "Username cannot be empty",
+    login_err_password: "Password cannot be empty",
+    login_err_invalid:  "Incorrect username or password",
+    login_err_required: "Fill in all fields",
+    login_err_throttled: s => (s ? `Too many attempts. Try again in ${s} s.` : "Too many attempts. Try again later."),
+    login_err_server:   "Server error. Please try again later.",
+    login_err_network:  "Could not connect to the server. Check your connection.",
     alert_titles: {
       ssh_bruteforce:    "SSH Brute-Force Attempt",
       invalid_user_scan: "Unknown Users Attempting to Connect",
@@ -537,6 +570,10 @@ export const I18N = {
       win_discovery_burst:         "Windows: Burst of Discovery Commands",
       win_lolbin_network:          "Windows: System Tool Connecting to the Internet",
       win_startup_persistence:     "Windows: File Written to Startup Folder",
+      win_autostart_registry:      "Windows: Autostart Registry Entry Changed",
+      win_download_tool:           "Windows: System Tool Downloading a File",
+      win_powershell_download:     "Windows: PowerShell Script with a Download Command",
+      win_account_renamed:         "Windows: Account Renamed",
       linux_sudo_auth_failure:     "Linux: Failed sudo Attempts",
       linux_account_created:       "Linux: New Account Created",
       linux_suspicious_execve:     "Linux: Suspicious Command",
@@ -554,10 +591,14 @@ export const I18N = {
       win_account_created:         "A new local Windows account was created (event 4720). If an administrator did not do this, it may be a sign of intrusion.",
       win_admin_group_add:         "A user was added to the local Administrators group (event 4732). This may mean someone is trying to gain administrator rights.",
       win_audit_log_cleared:       "The Windows security audit log was cleared (event 1102). Attackers do this to hide their tracks.",
-      win_suspicious_powershell:   "A PowerShell script with suspicious traits ran (event 4104), e.g. downloading or obfuscating code.",
+      win_suspicious_powershell:   "A PowerShell script with suspicious traits ran (event 4104), e.g. obfuscated code or a hidden window.",
       win_discovery_burst:         "Many system discovery commands (whoami, net, ipconfig, ...) ran in a short time, which is typical after a break-in.",
       win_lolbin_network:          "A built-in Windows tool (e.g. rundll32, certutil) connected to an external address. Attackers use this to download tools.",
       win_startup_persistence:     "A file was written to the Startup folder. Malware uses this to start again after a reboot.",
+      win_autostart_registry:      "A registry entry that starts a program at boot or logon (e.g. Run, RunOnce) was changed. Malware uses this to start again after a reboot; some installers add such entries too.",
+      win_download_tool:           "A Windows tool (e.g. bitsadmin, certutil, curl) was run with a network address and is downloading a file. Attackers use this to bring in their tools.",
+      win_powershell_download:     "A PowerShell script contains a command that downloads a file or code from the network (event 4104). Attackers use such commands to bring in their tools; administration scripts use them too.",
+      win_account_renamed:         "A Windows account name was changed (event 4781). Attackers do this to hide the account they use.",
       linux_sudo_auth_failure:     "Several attempts to gain administrator rights (sudo/su) failed. Someone may be trying to guess the password.",
       linux_account_created:       "A new local account was created on the server. If an administrator did not do this, it may be a sign of intrusion.",
       linux_suspicious_execve:     "A command typical of remote control ran (e.g. an interactive shell or nc -e), a common attacker step.",
@@ -579,6 +620,10 @@ export const I18N = {
       win_discovery_burst:         "Check who ran these commands on this device.",
       win_lolbin_network:          "Check which address it connected to and which program did it.",
       win_startup_persistence:     "Check the file and remove it if you do not recognise it.",
+      win_autostart_registry:      "Check which program was registered and whether you installed it. If you do not recognise it, remove the entry.",
+      win_download_tool:           "Check who ran the command and which address the file came from.",
+      win_powershell_download:     "Review the script and the address. If you do not recognise them, disconnect the computer from the network and contact your IT specialist.",
+      win_account_renamed:         "Check whether an administrator renamed the account.",
       linux_sudo_auth_failure:     "Check whether the user did this themselves.",
       linux_account_created:       "Check whether an administrator created this account.",
       linux_suspicious_execve:     "Review the command. If you do not recognise it, disconnect the server from the network and contact your IT specialist.",
@@ -588,6 +633,34 @@ export const I18N = {
       rule:        "Rule",
       statistical: "Statistical",
       ml:          "Machine learning",
+    },
+    // Serverio tekstai ateina lietuviškai (serverText, serviceLabel): sveikatos juosta ir API klaidos.
+    service_labels: {
+      loki:               "Log storage (Loki)",
+      "syslog-ng":        "Log collection (syslog-ng)",
+      alloy:              "Log forwarding (Alloy)",
+      endpoints:          "Endpoint telemetry",
+      "anomaly-detector": "Anomaly detection",
+    },
+    server_texts: {
+      "Veikia normaliai":                           "Running normally",
+      "Nepasiekiama":                               "Unreachable",
+      "Nepasiekiamas":                              "Unreachable",
+      "Negalima patikrinti (Loki nepasiekiamas)":   "Cannot check (Loki unreachable)",
+      "Žurnalai gaunami reguliariai":               "Logs are arriving regularly",
+      "Žurnalų negauta per paskutines 5 min":       "No logs received in the last 5 min",
+      "Nėra žurnalų per paskutinę valandą":         "No logs in the last hour",
+      "Galiniai įrenginiai siunčia telemetriją":    "Endpoints are sending telemetry",
+      "Neveikia — gyvybės signalo nėra (paleiskite su --profile anomaly)":
+                                                    "Not running — no heartbeat (start with --profile anomaly)",
+      "Pavadinimas privalomas":                     "Name is required",
+      "Nepalaikomas OS tipas (macos arba windows)": "Unsupported OS type (macos or windows)",
+      "Neteisingas IPv4 adresas":                   "Invalid IPv4 address",
+      "Neteisingas sunkumo lygis":                  "Invalid severity level",
+      "Neteisingas webhook URL (reikia http/https)": "Invalid webhook URL (http/https required)",
+      "Įjungus pranešimus, webhook URL privalomas": "A webhook URL is required when notifications are enabled",
+      "Webhook URL nenustatytas":                   "Webhook URL is not set",
+      "Reikalingos administratoriaus teisės":       "Administrator rights required",
     },
     detail_labels: {
       failed_attempts:       "Failed attempts",
@@ -632,6 +705,33 @@ export function alertExpl(type) {
 
 export function alertRec(type) {
   return ((I18N[state.lang] || {}).alert_recommendations || {})[type] || "";
+}
+
+// Serverio tekstai su kintama dalimi (health_checker.py, notifications.py) — EN vertimai.
+const LT_UNITS = { "min": "min", "val.": "h", "d.": "d" };
+const SERVER_PATTERNS = [
+  [/^Netikėtas atsakymas \((\d+)\)$/, m => `Unexpected response (${m[1]})`],
+  [/^Telemetrijos negaunama — paskutinė gauta prieš (\d+) (min|val\.|d\.)$/,
+   m => `No telemetry — last received ${m[1]} ${LT_UNITS[m[2]]} ago`],
+  [/^Neatsako — paskutinis gyvybės signalas prieš (\d+) min$/, m => `Not responding — last heartbeat ${m[1]} min ago`],
+  [/^Nepavyko išsiųsti: ([\s\S]*)$/, m => `Failed to send: ${m[1]}`],
+];
+
+// Serverio (lietuviškas) tekstas: LT rodinyje — kaip atėjo, EN — išverstas; nežinomas lieka kaip yra.
+export function serverText(text) {
+  if (state.lang !== "en" || !text) return text;
+  if (Object.hasOwn(I18N.en.server_texts, text)) return I18N.en.server_texts[text];
+  for (const [re, translate] of SERVER_PATTERNS) {
+    const m = re.exec(text);
+    if (m) return translate(m);
+  }
+  return text;
+}
+
+// Sveikatos juostos paslaugos pavadinimas: EN — pagal pastovų `name`, kitaip — serverio `label`.
+export function serviceLabel(service) {
+  const labels = I18N.en.service_labels;
+  return state.lang === "en" && Object.hasOwn(labels, service.name) ? labels[service.name] : service.label;
 }
 
 export function methodLabel(m) {

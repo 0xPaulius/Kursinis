@@ -155,7 +155,9 @@ def _fake_fetch(seen: dict, rows: list | None = None):
 
 
 def _run(tmp_path: Path, *argv: str) -> int:
-    return export_run.main(["--dataset", "lab-benign", "--no-push", "--results", str(tmp_path / "res"),
+    # --no-verify: šie testai apie langą ir meta.json; sutikrinimas su Loki skaičiumi —
+    # tests/test_lab_export_loki.py.
+    return export_run.main(["--dataset", "lab-benign", "--no-push", "--no-verify", "--results", str(tmp_path / "res"),
                             "--datasets", str(tmp_path / "ds"), *argv])
 
 

@@ -5,6 +5,7 @@ prefikso ir žargono, o kiekvienas backend tipas turi EN tekstus i18n.js (LT —
 """
 from __future__ import annotations
 
+import ast
 import json
 import re
 from pathlib import Path
@@ -14,6 +15,7 @@ import pytest
 from app.services.alert_reader import _TRANSLATIONS, _alert_id, _make_alert_item
 
 I18N = Path(__file__).resolve().parents[1] / "app" / "static" / "js" / "i18n.js"
+CATALOG_PY = Path(__file__).resolve().parents[2] / "anomaly-detector" / "attack_catalog.py"
 
 
 def _win_line(computer, **extra) -> str:
@@ -86,6 +88,14 @@ def test_lithuanian_texts_have_no_prefix_and_plain_wording():
     for jargon in ("eskalavim", "traktuokite", "izoliuokite", "Legitimus", "autorizuotas", "apkrovimą",
                    "nurodyta IP priklausanti", "užrakinimo politiką"):
         assert jargon not in joined, jargon
+
+
+def test_every_detector_rule_alert_type_has_lithuanian_texts():
+    # Detektoriaus katalogas — alertų tipų sąrašas; tipas be tekstų skydelyje gautų bendrą pavadinimą.
+    tree = ast.parse(CATALOG_PY.read_text(encoding="utf-8"))
+    catalog = next(ast.literal_eval(node.value) for node in tree.body
+                   if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "CATALOG")
+    assert sorted(set(catalog) - {"ml_anomaly"} - set(_TRANSLATIONS)) == []   # ML gyvai išjungtas
 
 
 def _js_map(block: str, name: str) -> set[str]:

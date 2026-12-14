@@ -18,7 +18,7 @@ SCRIPT = r"""
 import assert from "node:assert/strict";
 globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 const w = await import("./js/alert-window.js");
-const { I18N, alertTitle, t } = await import("./js/i18n.js");
+const { I18N, alertTitle, serverText, serviceLabel, t } = await import("./js/i18n.js");
 const { state } = await import("./js/state.js");
 
 const now = Date.parse("2026-11-03T10:30:00Z");
@@ -63,7 +63,22 @@ assert.equal(t("cards_scope")(20), "iš 20 naujausių");
 assert.equal(t("cards_scope")(1), "iš 1 naujausio");
 assert.equal(t("cards_scope")(21), "iš 21 naujausio");
 assert.equal(t("cards_scope")(11), "iš 11 naujausių");
+// Serverio tekstai (sveikatos juosta, API klaidos): LT — kaip atėjo, EN — išversti, nežinomi — kaip yra
+const loki = { name: "loki", label: "Žurnalų saugykla (Loki)" };
+assert.equal(serverText("Veikia normaliai"), "Veikia normaliai");
+assert.equal(serviceLabel(loki), "Žurnalų saugykla (Loki)");
 state.lang = "en";
+assert.equal(serverText("Veikia normaliai"), "Running normally");
+assert.equal(serverText("Neteisingas IPv4 adresas"), "Invalid IPv4 address");
+assert.equal(serverText("Netikėtas atsakymas (503)"), "Unexpected response (503)");
+assert.equal(serverText("Telemetrijos negaunama — paskutinė gauta prieš 40 min"), "No telemetry — last received 40 min ago");
+assert.equal(serverText("Telemetrijos negaunama — paskutinė gauta prieš 3 val."), "No telemetry — last received 3 h ago");
+assert.equal(serverText("Telemetrijos negaunama — paskutinė gauta prieš 2 d."), "No telemetry — last received 2 d ago");
+assert.equal(serverText("Neatsako — paskutinis gyvybės signalas prieš 7 min"), "Not responding — last heartbeat 7 min ago");
+assert.equal(serverText("Nepavyko išsiųsti: timed out"), "Failed to send: timed out");
+for (const raw of ["HTTP 500", "", "constructor", "toString", "__proto__"]) assert.equal(serverText(raw), raw);
+assert.equal(serviceLabel(loki), "Log storage (Loki)");
+assert.equal(serviceLabel({ name: "constructor", label: "Nauja paslauga" }), "Nauja paslauga");
 assert.equal(alertTitle("win_suspicious_powershell", "LT backend"), "Windows: Suspicious PowerShell Script");
 assert.match(t("map_node_title")("PC", "Online", "16", 2), /Alerts in the last hour: 2/);
 for (const lang of ["lt", "en"]) {
@@ -92,9 +107,66 @@ console.log("OK");
 """
 
 
+THROTTLE_SCRIPT = r"""
+import assert from "node:assert/strict";
+const { trailingThrottle } = await import("./js/throttle.js");
+
+// Netikras laikrodis: laikmačiai paleidžiami tik runDue() metu.
+let now = 0;
+const timers = new Map();
+let nextId = 1;
+const clock = {
+  now: () => now,
+  setTimer: (fn, ms) => { timers.set(nextId, { fn, at: now + ms }); return nextId++; },
+  clearTimer: id => { timers.delete(id); },
+};
+const runDue = () => { for (const [id, tm] of [...timers]) if (tm.at <= now) { timers.delete(id); tm.fn(); } };
+
+const calls = [];
+const refresh = trailingThrottle(() => calls.push(now), 10000, clock);
+
+refresh.request();                          // pirmas įvykis — iš karto
+assert.deepEqual(calls, [0]);
+now = 3000; refresh.request(); refresh.request();
+assert.deepEqual(calls, [0]);               // lango viduje — neatmetamas, o atidedamas (vieną kartą)
+now = 9999; runDue(); assert.deepEqual(calls, [0]);
+now = 10000; runDue(); assert.deepEqual(calls, [0, 10000]);
+now = 25000; refresh.request();             // po lango — vėl iš karto
+assert.deepEqual(calls, [0, 10000, 25000]);
+now = 26000; refresh.request();             // atidėtas iki 35 s...
+now = 27000; refresh.run();                 // ...bet run() (puslapio atidarymas) jį pakeičia
+assert.deepEqual(calls, [0, 10000, 25000, 27000]);
+now = 40000; runDue(); assert.deepEqual(calls, [0, 10000, 25000, 27000]);
+now = 41000; refresh.request(); assert.deepEqual(calls.at(-1), 41000);
+assert.equal(timers.size, 0);
+
+// Numatytas laikrodis (Date.now / setTimeout) — tikras atidėjimas.
+const real = [];
+const fast = trailingThrottle(() => real.push(Date.now()), 50);
+fast.request(); fast.request();
+await new Promise(r => setTimeout(r, 120));
+assert.equal(real.length, 2);
+assert.ok(real[1] - real[0] >= 45, `${real[1] - real[0]} ms`);
+console.log("OK");
+"""
+
+
+def _run_node(script: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([NODE, "--input-type=module", "-e", script], cwd=STATIC,
+                          capture_output=True, text=True, timeout=60)
+
+
 @pytest.mark.skipif(NODE is None, reason="Node nėra — frontend logikos testas praleidžiamas")
 def test_alert_window_and_i18n_fallbacks():
-    proc = subprocess.run([NODE, "--input-type=module", "-e", SCRIPT], cwd=STATIC,
-                          capture_output=True, text=True, timeout=60)
+    proc = _run_node(SCRIPT)
+    assert proc.returncode == 0, proc.stderr or proc.stdout
+    assert proc.stdout.strip().endswith("OK")
+
+
+@pytest.mark.skipif(NODE is None, reason="Node nėra — frontend logikos testas praleidžiamas")
+def test_trailing_throttle_keeps_the_last_request():
+    # ATT&CK aprėptis perkraunama SSE „alerts" įvykiu ne dažniau kaip kas 10 s; „alerts"
+    # siunčiamas tik pasikeitus, tad lango viduje gautas įvykis turi būti atidėtas, ne prarastas.
+    proc = _run_node(THROTTLE_SCRIPT)
     assert proc.returncode == 0, proc.stderr or proc.stdout
     assert proc.stdout.strip().endswith("OK")

@@ -7,6 +7,7 @@ import datetime
 import json
 
 from detector import SSH_BRUTE_THRESHOLD, Engine, LokiClient, Selectors
+from tests.fake_loki import event_ids
 
 T0 = datetime.datetime(2022, 1, 24, 12, 0, tzinfo=datetime.timezone.utc)
 
@@ -80,8 +81,8 @@ class AccountsCreatedLoki(RecordingLokiClient):
     """Trys skirtingos Windows paskyros (4720) tame pačiame host'e per vieną langą."""
 
     def query_range(self, query, start=None, end=None, limit=5000):
-        if 'job="windows"' not in query:
-            return []
+        if 'job="windows"' not in query or "4720" not in event_ids(query):
+            return []   # kaip tikras Loki: tik užklausos event_id filtrą atitinkantys įvykiai
         return [{"timestamp": "0", "labels": {"job": "windows"}, "line": json.dumps({
             "event_id": 4720, "channel": "Security", "computer": "PC-01",
             "event_data": f'<Data Name="TargetUserName">{user}</Data>'})}

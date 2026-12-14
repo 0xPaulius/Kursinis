@@ -20,11 +20,27 @@ sudo virsh net-list --all | grep -q default || \
   sudo virsh net-define /usr/share/libvirt/networks/default.xml
 sudo virsh net-start default 2>/dev/null; sudo virsh net-autostart default
 
+# Guest → internet: run again after EVERY host reboot (these rules are not saved). Without them the
+# guest resolves names and its telemetry arrives, but nothing reaches the internet (see below).
+sudo iptables -I FORWARD -i virbr0 -j ACCEPT
+sudo iptables -I FORWARD -o virbr0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -t nat -C POSTROUTING -s 192.168.122.0/24 ! -d 192.168.122.0/24 -j MASQUERADE 2>/dev/null || \
+  sudo iptables -t nat -A POSTROUTING -s 192.168.122.0/24 ! -d 192.168.122.0/24 -j MASQUERADE
+
 # Windows telemetry gateway (:3500, mTLS) is behind the `endpoints` profile — not up in demo mode.
 docker compose --profile anomaly --profile endpoints up -d
 SYNTHETIC_TRAFFIC=false docker compose up -d dashboard   # keep demo traffic out of baselines/FPR
 docker compose restart alloy-gateway                     # re-reads certs/server/clients.pem
 ```
+
+Why the `iptables` lines: Docker starts at boot, before the libvirt network, and blocks forwarding
+for everything except its own networks; libvirt 12 keeps its accept rules in its own nftables
+table, which does not undo a drop made elsewhere. Name lookups (dnsmasq on the host) and telemetry
+(a published Docker port) still work, so the fault is easy to miss. Seen without root only
+indirectly: the rules were added by hand on 2026-11-02, the VM's last recorded connection to a
+public address is from 2026-11-03, and every later boot lacked the rules. To look at it directly:
+`sudo iptables -S FORWARD | head -5` (expect `-P FORWARD DROP` and no `virbr0` line when broken).
+Traffic between two guests (Kali → Windows) stays on the bridge and is not affected.
 
 Certs: a client cert must be in `certs/server/clients.pem`. `certs/clients/win11-lab.{crt,key}`
 already exists; otherwise `tools/gen-certs.sh client <name>` then restart `alloy-gateway`.
@@ -65,7 +81,8 @@ cd C:\kursinis-lab\lab\windows
 ```
 
 Installs Sysmon + audit policy + Script Block Logging (4104) + Alloy (mTLS → gateway) +
-Atomic Red Team. Needs outbound internet (NAT provides it). Confirm telemetry on the host:
+Atomic Red Team. Needs outbound internet (NAT provides it once the `iptables` lines of step 1
+have been run in this boot). Confirm telemetry on the host:
 
 ```bash
 docker exec dashboard python -c 'import httpx;print(httpx.get("http://loki:3100/loki/api/v1/query",params={"query":"count_over_time({job=\"windows\"}[5m])"}).text)'
@@ -87,7 +104,7 @@ What the runner does, and why (RQ2 protocol):
 - **One interval per atomic test** (`-TestGuids`), so per-technique recall is *k/n tests*, not 0/1.
 - **Prerequisites first, outside the measured window**, then a `-SettleMinutes` (10) pause:
   prerequisite downloads are `powershell.exe` → GitHub, which would otherwise trigger
-  `win_lolbin_network` (T1105) and `win_suspicious_powershell` (T1059.001) inside a test interval.
+  `win_lolbin_network` (T1105) and `win_powershell_download` (T1059.001, T1105) inside a test interval.
 - **Burst rules get `-BurstGapSeconds` (330 s) gaps**: the 4625 and discovery rules sum events over
   5 min, so adjacent tests would add up. T1087.001 + T1033 run as one `discovery-phase`
   scenario — `win_discovery_burst` detects a sequence and maps to both techniques.
@@ -109,11 +126,15 @@ docker compose logs -f anomaly-detector            # or the Anomalies tab
 |---|---|---|
 | T1136.001 (`net user /add`) | `win_account_created` | Security 4720 |
 | T1136.001 admin step (`net localgroup administrators`) | `win_admin_group_add` | Security 4732 (SID S-1-5-32-544) |
+| T1098 (`Rename-LocalUser`) | `win_account_renamed` | Security 4781 |
 | **T1070.001** (run as **T1685.005**, `wevtutil cl`) | `win_audit_log_cleared` | Security 1102 |
-| T1059.001 (encoded / download-cradle tests) | `win_suspicious_powershell` | PowerShell 4104 |
-| T1547.001 `.vbs/.jse/.bat` → Startup | `win_startup_persistence` | Sysmon 11 (Run-key tests do **not** fire this) |
+| T1059.001 (encoded tests) | `win_suspicious_powershell` | PowerShell 4104 |
+| T1059.001 + T1105 (download cradles, `Invoke-WebRequest`/`iwr`, `Start-BitsTransfer`) | `win_powershell_download` | PowerShell 4104; one alert per script block |
+| T1547.001 `.vbs/.jse/.bat` → Startup | `win_startup_persistence` | Sysmon 11 |
+| T1547.001 Run / RunOnce / RunOnceEx / `Policies\Explorer\Run` / Startup path / `BootExecute` | `win_autostart_registry` | Sysmon 13 on the keys named in the ATT&CK T1547.001 description; silent only for writers in admin-only locations pinned in the code (Edge, Defender, per-machine OneDrive setup… from Sigma's main filters); programs in a user's profile get no exception; Winlogon keys (T1547.004) stay silent |
 | T1087.001 + T1033 | `win_discovery_burst` | ≥4 Sysmon 1 of whoami/net/ipconfig/quser/… in 5 min |
 | T1105 (certutil/bitsadmin download) | `win_lolbin_network` | Sysmon 3 to a **non-private** IP only |
+| T1105 (bitsadmin, certutil, certreq, IMEWDBLD… with a URL; replace, expand, esentutl… with a UNC path; `curl -o`; `finger user@host`) | `win_download_tool` | Sysmon 1 command line of the Windows programs LOLBAS lists with a Download function |
 | T1110.001 / .003 | `win_failed_logon_*` / `win_password_spray` | ≥5 Security 4625 from one IP — use `lab/kali/attacks.sh` (hydra) |
 | T1003.001, T1053.005, T1021.001, T1048 | *(no rule — coverage-gap markers)* | expected silence; show as gaps on the ATT&CK tab |
 
@@ -176,6 +197,19 @@ statistical layer's warm-up. Before starting:
   the lock after the terminal closes).
 - **No operator access** during the window. Remote PowerShell with `-EncodedCommand` is itself a
   `win_suspicious_powershell` alert; use the VM console if you must look.
+- **Daytime activity** (the first window, 2026-11-02, was a night with no logons): during working
+  hours use the VM from its console like an office PC — browser, documents, file copies, a program
+  install or update — and write down what was done and when (UTC). That list goes into the thesis
+  as the description of the window. Alerts caused by this activity are false positives too: a
+  program that registers itself to start at logon raises `win_autostart_registry` unless the
+  writing program sits in an admin-only location on the rule's exception list (Edge, Defender…).
+  `benign.ps1` stops every `notepad` process about once a minute, so write documents in another
+  editor (WordPad) while it runs.
+- **Internet from the VM**: check it before the window — `tnc www.bing.com -Port 443` in PowerShell
+  must print `TcpTestSucceeded : True`. In the 2026-11-19 window the name resolved but TCP and ping
+  timed out, so browsing, downloads and program installs (most of the daytime activity above) were
+  impossible and Edge, Defender and Windows could not fetch updates. The host had been rebooted
+  since the last lab run and the `iptables` lines of step 1 had not been run again.
 
 From the VM console, in an elevated PowerShell (note the UTC start time):
 
@@ -196,11 +230,28 @@ docker compose --profile eval run --rm evaluator score --dataset lab-benign --ru
 
 The export fails if the window ends in the future or holds no rows, and prints each job's row
 count and largest gap: a long gap on the `windows` line means the agent stopped, and that stretch
-says nothing about false positives.
+says nothing about false positives. It also fails, before writing anything, when
+- `loki-eval` already holds that dataset name: a name is pushed once, because Loki rejects old
+  timestamps sent into streams that exist (`entry too far behind`). Give every window its own
+  name (`lab-benign` is the 2026-11-02 night, `lab-benign-25h` the 2026-11-19 day,
+  `lab-benign-session` the 2026-11-20 interactive session); `--no-push` rewrites only
+  `events.jsonl` and `meta.json`;
+- the exported row counts per job differ from Loki's own `count_over_time` for the window (rows
+  were still arriving, or a response was incomplete): run it again; `--no-verify` skips the check.
 
 Every alert in this window is a false positive: report false alerts per day (after cooldown) and
 the per-window FPR per layer. Add `--ml` to `run` to measure the ML layer (RQ3) on the same data.
 Measure resources (RQ4, `tools/measure_resources.sh`) during the window, with `loki-eval` stopped.
+
+**Interactive session without the script** (2026-11-20, `lab-benign-session`): when a long window
+could not include real work, record a short session separately. Fix the start time before anyone
+touches the VM, work from the VM console (browse, download and install a program, edit a
+document, lock and unlock), note the end time, and export `[start, end)` by time as above under a
+new dataset name. During the session: no remote access to the VM and no `evaluator` runs (each
+run raises a `log_volume_spike` on the collector PC). Report the session as what it is — the
+2026-11-20 one holds about 5 min of work in a 1 h 42 min export — and expect one
+`win_autostart_registry` alert for every installed program that registers itself to start at
+logon (there it was the new Teams).
 
 ## Notes
 - `log_volume_spike` stays silent for 1 h after a detector restart (baseline warm-up) — not a miss.

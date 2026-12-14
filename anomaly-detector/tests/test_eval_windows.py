@@ -9,6 +9,7 @@ import zipfile
 
 from evaluation import metrics
 from evaluation.adapters import windows
+from tests.fake_loki import FakeLoki
 from windows_rules import parse_event
 
 T0 = datetime.datetime(2022, 1, 24, 4, 0, tzinfo=datetime.timezone.utc)
@@ -122,11 +123,7 @@ def test_otrf_line_detected_by_windows_rules(tmp_path):
     path.write_text("\n".join(json.dumps(r) for r in recs))
     ds = windows.load("otrf", path)
 
-    class FakeLoki:
-        def query_range(self, q, start=None, end=None, limit=5000):
-            return [{"timestamp": "0", "line": e.message, "labels": {}} for e in ds.events]
-
-    alerts = WindowsRuleDetector(FakeLoki()).check(now=T0)
+    alerts = WindowsRuleDetector(FakeLoki([e.message for e in ds.events])).check(now=T0)
     assert any(a.alert_type == "win_discovery_burst" for a in alerts)
 
 
