@@ -2,7 +2,7 @@
 Stebėjimo pultas — FastAPI pagrindinė aplikacija.
 
 Autorius: Paulius Turauskas
-Kursinis darbas: Centralizuota žurnalų analizės ir anomalijų
+Bakalauro darbas: Centralizuota žurnalų analizės ir anomalijų
                  aptikimo sistema mažoms organizacijoms
 """
 from __future__ import annotations
@@ -118,6 +118,11 @@ async def lifespan(app: FastAPI):
         ) if SYNTHETIC_TRAFFIC else None
         if not SYNTHETIC_TRAFFIC:
             logger.info("Sintetinis srautas išjungtas (SYNTHETIC_TRAFFIC=false)")
+        # Tik vietinei gynimo demonstracijai. Į kolektorių siunčiami sintetiniai žurnalai.
+        if SYNTHETIC_TRAFFIC and os.getenv("DEMO_ON_START") == "true":
+            web, router = devices.demo_targets(app.state.device_registry)
+            if web and router:
+                app.state.syslog_emitter.simulate_attack("full", web, router)
         notifier_task = asyncio.create_task(
             _notifier_loop(app.state.notifier, app.state.alert_reader)
         )

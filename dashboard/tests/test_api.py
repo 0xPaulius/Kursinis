@@ -50,6 +50,23 @@ def _login(client, user="admin", password="admin-pw") -> dict:
 
 # -- Įrenginiai ---------------------------------------------------------------
 
+@pytest.mark.parametrize("traffic, demo, expected", [
+    (True, "true", 1),
+    (True, "false", 0),
+    (False, "true", 0),
+])
+def test_demo_on_start_requires_synthetic_traffic(env, monkeypatch, traffic, demo, expected):
+    from app import main
+
+    calls = []
+    monkeypatch.setattr(main, "SYNTHETIC_TRAFFIC", traffic)
+    monkeypatch.setenv("DEMO_ON_START", demo)
+    monkeypatch.setattr(main.SyslogEmitter, "simulate_attack",
+                        lambda self, scenario, web, router: calls.append(scenario))
+    with TestClient(env.app):
+        assert calls == ["full"] * expected
+
+
 def test_add_device(client):
     resp = client.post("/api/devices", headers=_login(client),
                        json={"name": "Laptop", "ip": "192.168.1.70", "os": "macos", "synthetic": False})

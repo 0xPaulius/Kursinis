@@ -22,7 +22,7 @@ Visi tikrinimai priima `now` — gyvame režime tai sieninis laikrodis, vertinim
 režime (evaluation paketas) virtualus laikrodis per istorinį duomenų rinkinį.
 
 Autorius: Paulius Turauskas
-Kursinis darbas: Centralizuota žurnalų analizės ir anomalijų
+Bakalauro darbas: Centralizuota žurnalų analizės ir anomalijų
                  aptikimo sistema mažoms organizacijoms
 """
 

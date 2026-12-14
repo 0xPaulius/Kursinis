@@ -1,6 +1,25 @@
 # Centralizuota žurnalų analizės ir anomalijų aptikimo sistema
 
-Kursinis darbas mažoms organizacijoms skirta centralizuota log analizės ir anomalijų aptikimo sistema.
+Bakalauro darbe sukurta sistema skirta mažų organizacijų žurnalams rinkti ir anomalijoms aptikti.
+
+## Bakalauro darbo gynimas
+
+**Vertintojams skirtas failas – `Bakalauras.zip`.** Archyve yra demonstracijos šaltinio kodas,
+vietiniai naršyklės ištekliai, šešių paslaugų konfigūracija ir [paleidimo instrukcija](gynimas/README.md).
+Archyvą sukurkite projekto šakniniame kataloge komanda `python3 tools/package_defense.py`.
+Ji skaito darbinės kopijos failus ir naudoja „Git“ versijuojamų programos failų sąrašą.
+
+Norėdami išbandyti demonstraciją tiesiai iš šios saugyklos, naudokite atskirą konfigūraciją.
+
+```sh
+docker compose -f compose.gynimas.yaml up -d --build --wait
+docker compose -f compose.gynimas.yaml exec -T dashboard python patikra.py
+docker compose -f compose.gynimas.yaml down
+```
+
+Skydelis veikia adresu http://127.0.0.1:18080, „Grafana“ – http://127.0.0.1:13000.
+Abiejų vartotojo vardas `admin`, demonstracinis slaptažodis `Bakalauras-demo`.
+Toliau aprašoma visa sistema ir kiti diegimo režimai.
 
 ## Architektūra
 
@@ -299,7 +318,7 @@ Testus paleiskite iš to paties katalogo.
 (cd dashboard && .venv/bin/python -m pytest tests/ -q)
 ```
 
-Python kodo stilių ir importus patikrinkite komanda `uvx ruff check anomaly-detector dashboard lab tools`.
+Python kodo stilių ir importus patikrinkite komanda `uvx ruff check anomaly-detector dashboard gynimas lab tools`.
 
 ## Failų struktūra
 
@@ -307,6 +326,8 @@ Python kodo stilių ir importus patikrinkite komanda `uvx ruff check anomaly-det
 .
 ├── docker-compose.yml               # Pagrindinis Docker Compose
 ├── docker-compose.prod.yml          # Gamybinio režimo nustatymai (setup-collector.sh)
+├── compose.gynimas.yaml             # Gynimo demonstracija (127.0.0.1:18080 ir :13000)
+├── gynimas/                         # Vertintojų instrukcija (README.md) ir patikra.py
 ├── .env / .env.example              # Aplinkos kintamieji (.env gitignored)
 ├── setup-collector.sh               # Kolektoriaus paruošimas realiam biurui vienu žingsniu
 ├── onboarding/                      # windows/install.ps1 + config.alloy, linux/setup.sh
@@ -318,7 +339,7 @@ Python kodo stilių ir importus patikrinkite komanda `uvx ruff check anomaly-det
 │   ├── alloy/gateway.alloy         # Alloy: endpoint šliuzas (:3500, mTLS)
 │   └── grafana/                    # provisioning/ + dashboards/
 ├── anomaly-detector/
-│   ├── Dockerfile                   # base + eval + runtime targets
+│   ├── Dockerfile                   # runtime + eval etapai
 │   ├── common.py                    # Alert, LokiClient, Selectors, konfigūracija
 │   ├── detector.py                  # Engine: rule/stat/ML + endpoint sluoksniai
 │   ├── windows_rules.py             # Windows Event Log / Sysmon taisyklės -> ATT&CK
@@ -337,7 +358,7 @@ Python kodo stilių ir importus patikrinkite komanda `uvx ruff check anomaly-det
 │       ├── models/schemas.py        # Pydantic modeliai
 │       └── static/                  # index.html, login.html, css/, js/, fonts/
 ├── lab/                             # VM stendo scenarijai (Windows/Linux/Kali) + ground truth
-├── tools/                           # gen-certs.sh (CA, paketai, revoke), parity_check.py, measure_resources.sh
+├── tools/                           # gen-certs.sh (CA, paketai, revoke), package_defense.py (Bakalauras.zip), parity_check.py, measure_resources.sh
 ├── demo_data/anomaly_history.json   # Demo alertų duomenys
 ├── seed_demo.sh                     # Demo duomenų įkėlimo skriptas
 ├── CLAUDE.md                        # Agent kontekstas

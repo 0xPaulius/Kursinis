@@ -102,7 +102,7 @@ async def delete_device(
     return {"detail": "Įrenginys pašalintas"}
 
 
-def _resolve_demo_targets(registry: DeviceRegistry) -> tuple[dict | None, dict | None]:
+def demo_targets(registry: DeviceRegistry) -> tuple[dict | None, dict | None]:
     """Parenka web serverio ir maršrutizatoriaus įrenginius demonstraciniam scenarijui."""
     devices = registry.list_all()
 
@@ -127,7 +127,7 @@ async def run_demo_scenario(
     "ssh_bruteforce" (web serveris), "firewall_spike" (maršrutizatorius) arba
     "full" — pilnas daugiapakopis scenarijus (SSH + ugniasienė + klaidų šuolis).
     """
-    web, router = _resolve_demo_targets(registry)
+    web, router = demo_targets(registry)
     if web is None or router is None:
         raise HTTPException(status_code=400, detail="Nėra registruotų įrenginių demonstracijai")
     attacker_ip = emitter.simulate_attack(payload.attack, web, router)

@@ -1,0 +1,114 @@
+# Vietinė demonstracija. Visa telemetrija generuojama šiame „Compose“ projekte.
+name: bakalauras-demo
+
+services:
+  syslog-ng:
+    image: balabit/syslog-ng:4.8.3
+    volumes:
+      - ./config/syslog-ng/syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf:ro
+      - logs:/var/log/syslog-ng
+    healthcheck:
+      test: ["CMD", "syslog-ng-ctl", "stats"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  loki:
+    image: grafana/loki:3.4.2
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./config/loki/loki.yml:/etc/loki/local-config.yaml:ro
+      - loki-data:/loki
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3100/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  alloy:
+    image: grafana/alloy:v1.20.1
+    command: run --disable-reporting --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    volumes:
+      - ./config/alloy/collector.alloy:/etc/alloy/config.alloy:ro
+      - logs:/var/log/syslog-ng:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      syslog-ng:
+        condition: service_healthy
+      loki:
+        condition: service_healthy
+
+  anomaly-detector:
+    build:
+      context: ./anomaly-detector
+      target: runtime
+    environment:
+      LOKI_URL: http://loki:3100
+      CHECK_INTERVAL: "5"
+      ENABLE_ML: "false"
+    volumes:
+      - alerts:/data
+    depends_on:
+      loki:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/data/detector.alive').st_mtime < 120"]
+      interval: 5s
+      timeout: 5s
+      retries: 18
+
+  dashboard:
+    build: ./dashboard
+    ports:
+      - "127.0.0.1:${DEMO_UI_PORT:-18080}:8080"
+    environment:
+      DASHBOARD_ADMIN_USER: admin
+      DASHBOARD_ADMIN_PASSWORD: ${DEMO_PASSWORD:-Bakalauras-demo}
+      SYNTHETIC_TRAFFIC: "true"
+      DEMO_ON_START: "true"
+    volumes:
+      - alerts:/data:ro
+      - dashboard-state:/state
+      - ./gynimas/patikra.py:/app/patikra.py:ro
+    depends_on:
+      alloy:
+        condition: service_started
+      anomaly-detector:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/login',timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  grafana:
+    image: grafana/grafana:11.5.10
+    ports:
+      - "127.0.0.1:${DEMO_GRAFANA_PORT:-13000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${DEMO_PASSWORD:-Bakalauras-demo}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      loki:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 18
+
+volumes:
+  logs:
+  loki-data:
+  alloy-data:
+  alerts:
+  dashboard-state:
+  grafana-data:
