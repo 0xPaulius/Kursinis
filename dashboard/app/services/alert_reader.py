@@ -151,8 +151,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "pvz. užmaskuotas kodas ar paslėptas langas."
         ),
         "recommendation": (
-            "Peržiūrėkite scenarijų. Jei jo neatpažįstate, atjunkite kompiuterį nuo tinklo "
-            "ir kreipkitės į IT specialistą."
+            "Peržiūrėkite scenarijų ir, jei jo neatpažįstate, atjunkite kompiuterį nuo tinklo "
+            "bei kreipkitės į IT specialistą."
         ),
     },
     "win_discovery_burst": {
@@ -256,8 +256,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "ar nc -e) — dažnas įsilaužėlio žingsnis."
         ),
         "recommendation": (
-            "Peržiūrėkite komandą. Jei jos neatpažįstate, atjunkite serverį nuo tinklo "
-            "ir kreipkitės į IT specialistą."
+            "Peržiūrėkite komandą ir, jei jos neatpažįstate, atjunkite serverį nuo tinklo "
+            "bei kreipkitės į IT specialistą."
         ),
     },
     "linux_discovery_burst": {

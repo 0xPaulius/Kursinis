@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title data-i18n="title">Logų analizė</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231F62E0'/%3E%3Cpath d='M12 5l5.5 2.4v3.7c0 3.4-2.35 6.6-5.5 7.4-3.15-.8-5.5-4-5.5-7.4V7.4z' fill='%23fff'/%3E%3C/svg%3E">
 <script src="/static/js/theme-boot.js"></script>
 <link rel="stylesheet" href="/static/css/theme.css">
 <link rel="stylesheet" href="/static/fonts/fonts.css">
@@ -34,6 +35,7 @@
 
   <div class="app-actions">
     <span id="live-status" class="app-live"></span>
+    <span class="app-sep" aria-hidden="true"></span>
     <span id="health-badge" class="app-health"></span>
     <button id="lang-btn" class="btn btn-icon">EN</button>
     <button id="theme-btn" class="btn btn-icon"><span class="material-symbols-outlined">light_mode</span></button>
@@ -97,7 +99,7 @@
 
     <div class="grid grid-cols-12 gap-2">
       <div class="panel stat col-span-12 sm:col-span-6 xl:col-span-3">
-        <div class="panel-h"><span id="metric-logs-label" data-i18n="metric_logs">Logs (5 min)</span></div>
+        <div class="panel-h"><span id="metric-logs-label" data-i18n="metric_logs">Logai (5 min)</span></div>
         <div id="metric-logs-value" class="stat-v">—</div>
         <svg id="metric-logs-spark" class="stat-spark" viewBox="0 0 300 44" preserveAspectRatio="none"></svg>
       </div>
@@ -106,7 +108,7 @@
         <div class="stat-v"><span id="metric-errors-value">—</span><small id="metric-errors-pct"></small></div>
       </div>
       <div class="panel stat col-span-12 sm:col-span-6 xl:col-span-3">
-        <div class="panel-h"><span id="metric-rate-label" data-i18n="metric_rate">Logs / val</span></div>
+        <div class="panel-h"><span id="metric-rate-label" data-i18n="metric_rate">Logai / val.</span></div>
         <div id="metric-rate-value" class="stat-v">—</div>
         <svg id="metric-rate-spark" class="stat-spark" viewBox="0 0 300 44" preserveAspectRatio="none"></svg>
       </div>
@@ -159,7 +161,6 @@
           <span id="key-events-title" data-i18n="key_events">Svarbiausi įvykiai</span>
           <button data-nav="anomalies" class="link-btn">
             <span id="view-all-label" data-i18n="view_all">Žiūrėti visus</span>
-            <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
           </button>
         </div>
         <div class="overflow-x-auto">
@@ -180,13 +181,12 @@
   <section id="page-anomalies" class="page">
     <div class="grid grid-cols-12 gap-2">
 
-      <div class="panel col-span-12">
+      <div class="panel col-span-12 xl:col-span-8">
         <div class="panel-h">
-          <span><span id="pulse-title" data-i18n="pulse_title">Statistinis srauto pulsas</span>
-            <small id="pulse-monitor-label" data-i18n="pulse_monitor">Tinklo monitoringas</small></span>
-          <span class="flex items-center gap-3 text-[12px] font-normal text-muted">
-            <span class="flex items-center gap-1.5"><span class="app-dot bg-ok"></span><span id="pulse-normal-label" data-i18n="pulse_normal">Normalus</span></span>
-            <span class="flex items-center gap-1.5"><span class="app-dot bg-crit"></span><span id="pulse-deviation-label" data-i18n="pulse_deviation">Nuokrypis</span></span>
+          <span id="pulse-title" data-i18n="pulse_title">Logų srautas ir įspėjimai</span>
+          <span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-normal text-muted">
+            <span class="flex items-center whitespace-nowrap"><span class="legend-swatch bg-ok"></span><span data-i18n="metric_logs_series">Logai</span></span>
+            <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="app-dot bg-crit"></span><span data-i18n="pulse_alerts">Įspėjimai</span></span>
           </span>
         </div>
         <div class="panel-b">
@@ -195,7 +195,21 @@
         </div>
       </div>
 
-      <div id="anomaly-cards" class="col-span-12 grid grid-cols-12 gap-2"></div>
+      <div class="panel col-span-12 xl:col-span-4">
+        <div class="panel-h">
+          <span data-i18n="alert_types">Įspėjimai pagal tipą</span>
+          <small id="alert-types-scope"></small>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="tbl">
+            <thead><tr>
+              <th data-i18n="col_event">Įvykis</th><th data-i18n="col_severity">Lygis</th>
+              <th class="text-right" data-i18n="col_count">Kiekis</th>
+            </tr></thead>
+            <tbody id="alert-types-table"></tbody>
+          </table>
+        </div>
+      </div>
 
       <div class="panel col-span-12">
         <div class="panel-h">
@@ -250,13 +264,13 @@
     </div>
 
     <div class="grid grid-cols-12 gap-2">
-      <div class="panel col-span-12 lg:col-span-9">
+      <div class="panel col-span-12">
         <div class="panel-h">
           <span id="map-title">Įrenginių žemėlapis</span>
-          <span class="flex items-center gap-3 text-[12px] font-normal text-muted">
-            <span class="flex items-center gap-1.5"><span class="app-dot bg-ok"></span><span id="map-legend-online">Aktyvus</span></span>
-            <span class="flex items-center gap-1.5"><span class="app-dot"></span><span id="map-legend-offline">Neaktyvus</span></span>
-            <span class="flex items-center gap-1.5"><span class="app-dot bg-crit"></span><span id="map-legend-alert">Su įspėjimais (per paskutinę val.)</span></span>
+          <span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-normal text-muted">
+            <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="app-dot bg-ok"></span><span id="map-legend-online">Aktyvus</span></span>
+            <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="app-dot"></span><span id="map-legend-offline">Neaktyvus</span></span>
+            <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="app-dot bg-crit"></span><span id="map-legend-alert">Su įspėjimais (per paskutinę val.)</span></span>
           </span>
         </div>
         <div class="panel-b">
@@ -264,17 +278,6 @@
             <div class="skeleton h-64 w-full"></div>
           </div>
           <p id="device-map-empty" class="hidden empty">Įrenginių dar nėra.</p>
-        </div>
-      </div>
-
-      <div class="col-span-12 lg:col-span-3 grid grid-cols-2 lg:grid-cols-1 lg:grid-rows-2 gap-2">
-        <div class="panel stat">
-          <div class="panel-h"><span id="devices-total-label">Įrenginiai</span></div>
-          <div id="devices-total" class="stat-v">—</div>
-        </div>
-        <div class="panel stat">
-          <div class="panel-h"><span id="devices-online-label">Aktyvūs</span></div>
-          <div id="devices-online" class="stat-v text-ok">—</div>
         </div>
       </div>
 
@@ -306,12 +309,9 @@
     <!-- Vieno įrenginio puslapis (#devices/<raktas>) -->
     <div id="device-detail" class="hidden">
       <div class="ctl-row">
-        <button data-dd-back class="btn">
-          <span class="material-symbols-outlined">arrow_back</span>
-          <span data-i18n="dd_back">Įrenginiai</span>
-        </button>
-        <span id="dd-dot" class="app-dot"></span>
+        <button data-dd-back class="btn" data-i18n="dd_back">Atgal į sąrašą</button>
         <h2 id="dd-name" class="dd-title">—</h2>
+        <span id="dd-status" class="text-[12px] font-medium"></span>
         <span id="dd-meta" class="text-muted text-[12px]"></span>
         <span id="dd-updated" class="ml-auto text-[12px] text-muted"></span>
       </div>
@@ -319,7 +319,7 @@
       <div id="dd-notfound" class="hidden panel">
         <p class="empty" data-i18n="dd_not_found">Įrenginys nerastas.</p>
         <div class="flex justify-center pb-4">
-          <button data-dd-back class="btn"><span class="material-symbols-outlined">arrow_back</span><span data-i18n="dd_back">Įrenginiai</span></button>
+          <button data-dd-back class="btn" data-i18n="dd_back">Atgal į sąrašą</button>
         </div>
       </div>
 
@@ -437,19 +437,18 @@
     <div id="attack-unavailable" class="hidden banner is-info mb-2"></div>
 
     <div class="grid grid-cols-12 gap-2">
-      <div id="attack-summary" class="col-span-12 grid grid-cols-12 gap-2"></div>
-
       <div id="attack-matrix-panel" class="panel col-span-12">
         <div class="panel-h">
           <span id="attack-page-title">MITRE ATT&amp;CK aprėptis</span>
-          <span class="flex items-center gap-3 text-[12px] font-normal text-muted">
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-ok"></span><span data-i18n="matrix_legend_detected">Aptikta</span></span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-accent"></span><span data-i18n="matrix_legend_rule">Yra taisyklė</span></span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-dim"></span><span data-i18n="matrix_legend_none">Nėra taisyklės</span></span>
+          <span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-normal text-muted">
+            <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="attack-key is-detected"></span><span data-i18n="matrix_legend_detected">Aptikta</span></span>
+            <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="attack-key is-rule"></span><span data-i18n="matrix_legend_rule">Yra taisyklė</span></span>
+            <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="attack-key is-none"></span><span data-i18n="matrix_legend_none">Nėra taisyklės</span></span>
           </span>
         </div>
         <div class="panel-b">
-          <p id="attack-desc" class="text-muted mb-3">Kurias atakų technikas sistema geba aptikti ir kurios realiai suveikė žurnaluose.</p>
+          <div id="attack-summary" class="mini-stats is-lead"></div>
+          <p id="attack-desc" class="text-muted mb-3" data-i18n="attack_desc">Technika laikoma aptikta, jei įspėjimų istorijoje yra bent vienas su ja susietas įspėjimas.</p>
           <div id="attack-matrix" class="attack-matrix"></div>
         </div>
       </div>
@@ -562,22 +561,22 @@
       </dl>
 
       <div>
-        <div id="alert-info-expl-label" class="lbl">Ką tai reiškia</div>
+        <h3 id="alert-info-expl-label" class="sec-h">Ką tai reiškia</h3>
         <p id="alert-info-expl" class="leading-relaxed"></p>
       </div>
 
-      <div id="alert-info-rec-wrap" class="banner is-info block">
-        <div id="alert-info-rec-label" class="lbl">Rekomendacija</div>
+      <div id="alert-info-rec-wrap">
+        <h3 id="alert-info-rec-label" class="sec-h">Rekomendacija</h3>
         <p id="alert-info-rec" class="leading-relaxed"></p>
       </div>
 
       <div id="alert-info-details-wrap">
-        <div id="alert-info-details-label" class="lbl">Techninė informacija</div>
+        <h3 id="alert-info-details-label" class="sec-h">Techninė informacija</h3>
         <dl id="alert-info-details" class="kv"></dl>
       </div>
 
       <div id="alert-info-raw-wrap">
-        <div id="alert-info-raw-label" class="lbl">Raw logs</div>
+        <h3 id="alert-info-raw-label" class="sec-h">Raw logs</h3>
         <pre id="alert-info-raw" class="mono text-[12px] p-3 rounded bg-bg border border-line overflow-x-auto whitespace-pre-wrap break-all max-h-60 overflow-y-auto"></pre>
       </div>
     </div>

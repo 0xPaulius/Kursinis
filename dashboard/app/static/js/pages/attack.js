@@ -4,24 +4,15 @@ import { el } from "../dom.js";
 import { state } from "../state.js";
 import { t } from "../i18n.js";
 
-function _attackCard(label, value, total, valueCls) {
-  const panel = document.createElement("div");
-  panel.className = "panel stat col-span-12 sm:col-span-4";
-  const head = document.createElement("div");
-  head.className = "panel-h";
-  const l = document.createElement("span");
+// Suvestinė virš matricos: pavadinimas ir reikšmė („13 / 17"), be atskirų kortelių.
+function _summaryItem(label, value, total) {
+  const item = document.createElement("div");
+  const l = document.createElement("small");
   l.textContent = label;
-  head.appendChild(l);
-  const v = document.createElement("div");
-  v.className = "stat-v " + valueCls;
-  v.textContent = String(value);
-  if (total != null) {
-    const of = document.createElement("small");
-    of.textContent = `/ ${total}`;
-    v.appendChild(of);
-  }
-  panel.append(head, v);
-  return panel;
+  const v = document.createElement("b");
+  v.textContent = total == null ? String(value) : `${value} / ${total}`;
+  item.append(l, v);
+  return item;
 }
 
 function _attackCell(row) {
@@ -57,9 +48,9 @@ export function renderAttackCoverage() {
   }
   unavailable.classList.add("hidden");
 
-  summary.appendChild(_attackCard(t("attack_total"), data.total, null, "text-strong"));
-  summary.appendChild(_attackCard(t("attack_with_rule"), data.with_rule, data.total, "text-accent"));
-  summary.appendChild(_attackCard(t("attack_detected"), data.detected, data.total, "text-ok"));
+  summary.append(_summaryItem(t("attack_total"), data.total, null),
+                 _summaryItem(t("attack_with_rule"), data.with_rule, data.total),
+                 _summaryItem(t("attack_detected"), data.detected, data.total));
 
   Object.keys(data.by_tactic).sort().forEach(tactic => {
     const col = document.createElement("div");

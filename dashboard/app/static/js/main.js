@@ -174,7 +174,6 @@ function applyI18n() {
   setText("nav-label-attack",       t("nav_attack"));
   setText("nav-label-messages",     t("nav_messages"));
   setText("attack-page-title",      t("attack_page_title"));
-  setText("attack-desc",            t("attack_desc"));
   if (state.page === "attack") renderAttackCoverage();
   setText("lang-btn",               t("lang_switch"));
   setPlaceholder("search-input",    t("search_placeholder"));
@@ -193,10 +192,7 @@ function applyI18n() {
   setText("tds-logs5m-label",       t("info_logs5m_label"));
   setText("tds-lastseen-label",     t("info_lastseen_label"));
   setText("tds-alerts-label",       t("info_alerts_label"));
-  setText("pulse-monitor-label",    t("pulse_monitor"));
   setText("pulse-title",            t("pulse_title"));
-  setText("pulse-normal-label",     t("pulse_normal"));
-  setText("pulse-deviation-label",  t("pulse_deviation"));
   setText("chronology-title",       t("chronology"));
   setText("view-all-chrono",        state.showAllAlerts ? t("show_less") : t("view_all_chrono"));
   setText("alert-info-ip-label",     t("info_ip_label"));
@@ -210,8 +206,6 @@ function applyI18n() {
   setText("logs-subtitle",           t("logs_subtitle"));
   const logsRefreshBtn = el("logs-refresh-btn");
   if (logsRefreshBtn) logsRefreshBtn.title = t("logs_refresh");
-  setText("devices-total-label",    t("map_total"));
-  setText("devices-online-label",   t("map_online"));
   setText("map-title",              t("map_title"));
   setText("map-legend-online",      t("map_legend_online"));
   setText("map-legend-offline",     t("map_legend_offline"));

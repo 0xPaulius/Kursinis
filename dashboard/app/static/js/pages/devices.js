@@ -27,8 +27,6 @@ export function renderDevicesPage() {
 
   const devices = state.devices;
   const online  = devices.filter(d => d.online).length;
-  setText("devices-total",  String(devices.length));
-  setText("devices-online", String(online));
 
   // Neaktyvūs (be logų per 5 min) paslėpti; jungiklis rodomas tik kai tokių yra.
   const offline = devices.length - online;
@@ -214,15 +212,8 @@ function renderDeviceTable() {
 
     // Būsena
     const tdStatus = document.createElement("td");
-    const stWrap = document.createElement("span");
-    stWrap.className = "inline-flex items-center gap-1.5";
-    const dot = document.createElement("span");
-    dot.className = "app-dot" + (d.online ? " bg-ok" : "");
-    const stTxt = document.createElement("span");
-    stTxt.textContent = d.online ? t("dev_status_online") : t("dev_status_offline");
-    stWrap.appendChild(dot);
-    stWrap.appendChild(stTxt);
-    tdStatus.appendChild(stWrap);
+    tdStatus.className = d.online ? "text-ok" : "text-muted";
+    tdStatus.textContent = d.online ? t("dev_status_online") : t("dev_status_offline");
 
     // Logai (5 min)
     const tdLogs = document.createElement("td");

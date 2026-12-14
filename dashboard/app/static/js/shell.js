@@ -91,13 +91,8 @@ export function setLive(connected) {
   liveConnected = connected;
   const box = el("live-status");
   if (!box) return;
-  while (box.firstChild) box.removeChild(box.firstChild);
-  const dot = document.createElement("span");
-  dot.className = "app-dot";
-  dot.style.background = connected ? "var(--ok)" : "var(--warn)";
-  const label = document.createElement("span");
-  label.textContent = t(connected ? "live" : "reconnecting");
-  box.append(dot, label);
+  box.textContent = t(connected ? "live" : "reconnecting");
+  box.classList.toggle("is-warn", !connected);
 }
 
 // Po kalbos perjungimo: rėmo užrašai, kurie nėra statiniai data-i18n.
@@ -149,22 +144,16 @@ export function hideBanner() {
   el("app-banner")?.classList.add("hidden");
 }
 
-const HEALTH_COLOR = { ok: "var(--ok)", warning: "var(--warn)", critical: "var(--crit)", unknown: "var(--text-dim)" };
-
-// Sistemos būklė viršutinėje juostoje; kiekvienos paslaugos būsena — užuominoje (title).
+// Sistemos būklė viršutinėje juostoje (tekstas, spalva — tik esant problemai);
+// kiekvienos paslaugos būsena — užuominoje (title).
 export function renderHealth() {
   const { overall, services } = state.health;
   const badgeEl = el("health-badge");
   if (!badgeEl) return;
-  while (badgeEl.firstChild) badgeEl.removeChild(badgeEl.firstChild);
-  const dot = document.createElement("span");
-  dot.className = "app-dot";
-  dot.style.background = HEALTH_COLOR[overall] || HEALTH_COLOR.unknown;
-  const label = document.createElement("span");
   // Tai log kanalo būklė, ne saugumo įvertinimas (todėl „Sistema veikia", o ne „Saugi").
   const level = ["ok", "warning", "critical"].includes(overall) ? overall : "unknown";
-  label.textContent = t("health_" + level);
-  badgeEl.append(dot, label);
+  badgeEl.textContent = t("health_" + level);
+  badgeEl.className = `app-health is-${level}`;
   badgeEl.title = [t("health_title"),
                    ...(services || []).map(s => `${serviceLabel(s)}: ${serverText(s.message)}`)].join("\n");
 }

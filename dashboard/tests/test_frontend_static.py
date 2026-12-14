@@ -188,3 +188,49 @@ def test_raw_logs_and_technical_labels_stay_english_in_lithuanian():
     lithuanian = i18n[i18n.index("  lt: {"):i18n.index("  en: {")]
     assert "detail_labels" not in lithuanian
     assert "I18N.en.detail_labels" in i18n
+
+
+# Vaizdo ir teksto šablonai, kurių sąsajoje neturi būti (naudotojo sprendimas 2026-12-14): taškai
+# tarp žodžių, spalvotos kairės kraštinės, rodyklės mygtukuose, pulsuojantys ar švytintys elementai,
+# žodžiai „real", „quiet" (LT „realiai", „tikras") ir dviejų žodžių sakiniai. Komentarai netikrinami.
+UI_SOURCES = [*HTML_FILES, STATIC / "css" / "theme.css", *_own_modules()]
+UI_TEXT_SOURCES = [I18N_JS, APP / "services" / "alert_reader.py"]
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZĄČĘĖĮŠŲŪŽ])")
+# Santrumpos su tašku sakinio nebaigia („pvz. Biuro MacBook", „e.g. Run").
+ABBREVIATION = re.compile(r"(?i)\b(pvz|pan|kt|val|min|vid|maks|paskut|e\.g|i\.e)\.")
+
+
+def _without_comments(path: Path) -> str:
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".html":
+        return re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
+    return re.sub(r"(?<![:\"'])//.*$", "", text, flags=re.MULTILINE)
+
+
+def test_ui_has_no_template_decoration():
+    for path in UI_SOURCES:
+        code = _without_comments(path)
+        assert "·" not in code and " • " not in code, f"{path.name}: taškas tarp žodžių"
+        assert not re.search(r"border-left|borderLeft|\bborder-l-", code), f"{path.name}: kairė kraštinė"
+        assert not re.search(r"arrow_(forward|back)|→|⟶", code), f"{path.name}: rodyklė"
+        assert not re.search(r"animate-(pulse|ping|bounce)|@keyframes\s+(pulse|ping|glow)|blur\(|backdrop-filter",
+                             code), f"{path.name}: pulsavimas ar švytėjimas"
+        assert not re.search(r"(?i)\b(real|really|quiet|quietly)\b|realiai|tikras kompiuteris", code), \
+            f"{path.name}: „real/quiet“"
+
+
+def test_ui_copy_has_no_two_word_sentences():
+    for path in UI_TEXT_SOURCES:
+        code = _without_comments(path) if path.suffix == ".js" else path.read_text(encoding="utf-8")
+        literals = re.findall(r'"((?:[^"\\\n]|\\.)*)"', code)
+        if path.suffix == ".py":
+            # Ilgi tekstai alert_reader.py sujungti iš kelių eilučių literalų: tikrinamas visas tekstas.
+            literals = [" ".join(re.findall(r'"([^"\n]*)"', block))
+                        for block in re.findall(r"\((\s*\"[^)]*)\)", code)]
+        for literal in literals:
+            sentences = [s.strip() for s in SENTENCE_END.split(ABBREVIATION.sub(r"\1", literal)) if s.strip()]
+            if len(sentences) < 2:
+                continue   # vienas užrašas (pvz. „Įvykių nėra") — ne sakinių seka
+            short = [s for s in sentences if s[-1] in ".!?" and len(s.split()) <= 2]
+            assert not short, f"{path.name}: {short} in {literal[:80]!r}"

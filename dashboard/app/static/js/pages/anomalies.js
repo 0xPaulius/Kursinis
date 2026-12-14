@@ -1,13 +1,13 @@
-// Anomalijų puslapis: srauto pulsas, įvykių tipai, chronologija, raw logai.
+// Anomalijų puslapis: srauto grafikas, įspėjimai pagal tipą, chronologija, raw logai.
 
 import { el, setText } from "../dom.js";
 import { state } from "../state.js";
-import { alertExpl, alertTitle, sevLabel, t } from "../i18n.js";
-import { alertRow } from "../alert-dialog.js";
+import { alertExpl, alertTitle, t } from "../i18n.js";
+import { alertRow, sevBadge } from "../alert-dialog.js";
 import { worstSeverity } from "../alert-window.js";
 import { filteredAlerts, updateSearchUI } from "../shell.js";
 import { applyAxes, areaFill, forget, themeOptions, token, track } from "../charts.js";
-import { LOG_SEV_COLOR } from "../format.js";
+import { logLineClass, numFmt } from "../format.js";
 
 // main.js duomenų įkėlimo funkcijos (puslapiai main.js neimportuoja).
 let ctx = {};
@@ -15,7 +15,7 @@ let ctx = {};
 export function renderAnomaliesPage() {
   updateSearchUI();
   renderPulseChart();
-  renderAnomalyCards();
+  renderAlertTypes();
   renderChronology();
   populateLogsHostSelect();
   renderRawLogs();
@@ -91,10 +91,12 @@ export function renderPulseChart() {
         legend: { display: false },
         tooltip: {
           callbacks: {
+            // Antra eilutė — tik intervalui, kuriame buvo įspėjimų.
             label: (ctx) => {
               const ac = (state.pulseChart && state.pulseChart._alertCounts) || [];
               const n = ac[ctx.dataIndex] || 0;
-              return n > 0 ? `${ctx.parsed.y} logs · ${n} ⚠` : `${ctx.parsed.y} logs`;
+              const logs = t("pulse_tip_logs")(numFmt(ctx.parsed.y));
+              return n > 0 ? [logs, t("pulse_tip_alerts")(n)] : logs;
             },
           },
         },
@@ -120,49 +122,44 @@ function restylePulseChart(chart, o) {
   applyAxes(chart, o);
 }
 
-// Vienas skydelis kiekvienam iš 3 dažniausių įvykio tipų: skaičius ir aukščiausias tikrasis tų
-// įspėjimų lygis (ne fiksuota tipo „rizika", kuri prieštaravo eilutėms žemiau).
-function renderAnomalyCards() {
-  const cardsEl = el("anomaly-cards");
-  if (!cardsEl) return;
-  cardsEl.textContent = "";
+// Įspėjimų tipai pagal dažnumą: kiek kartų tipas pasikartojo tarp rodomų įspėjimų ir aukščiausias
+// tikrasis tų įspėjimų lygis (ne fiksuota tipo „rizika", kuri prieštaravo eilutėms žemiau).
+function renderAlertTypes() {
+  const tbody = el("alert-types-table");
+  if (!tbody) return;
+  tbody.textContent = "";
 
   const alerts = filteredAlerts();
+  setText("alert-types-scope", alerts.length ? t("cards_scope")(alerts.length) : "");
   const byType = {};
   for (const a of alerts) (byType[a.alert_type] = byType[a.alert_type] || []).push(a);
-  const top3 = Object.entries(byType).sort((a, b) => b[1].length - a[1].length).slice(0, 3);
+  const types = Object.entries(byType).sort((a, b) => b[1].length - a[1].length);
 
-  if (!top3.length) {
-    const empty = document.createElement("div");
-    empty.className = "panel col-span-12 empty";
-    empty.textContent = t("anomaly_cards_empty");
-    cardsEl.appendChild(empty);
+  if (!types.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 3;
+    td.className = "empty";
+    td.textContent = t("no_events");
+    tr.appendChild(td);
+    tbody.appendChild(tr);
     return;
   }
 
-  top3.forEach(([type, list]) => {
+  types.forEach(([type, list]) => {
     const sample = list[0];   // naujausias: jo backend tekstai (LT) — kai žodyne tipo nėra
     const worst = worstSeverity(list);
-    const cls = worst ? `sev-${worst}` : "text-muted";
-    const panel = document.createElement("div");
-    panel.className = "panel stat col-span-12 md:col-span-4";
-    panel.title = alertExpl(type) || sample.explanation || "";
-    const head = document.createElement("div");
-    head.className = "panel-h";
-    const name = document.createElement("span");
+    const tr = document.createElement("tr");
+    tr.title = alertExpl(type) || sample.explanation || "";
+    const name = document.createElement("td");
     name.textContent = alertTitle(type, sample.title);
-    const label = document.createElement("span");
-    label.className = `panel-sub ${cls}`;
-    label.textContent = worst ? sevLabel(worst) : "";
-    head.append(name, label);
-    const value = document.createElement("div");
-    value.className = `stat-v ${cls}`;
-    value.textContent = String(list.length);
-    const scope = document.createElement("small");
-    scope.textContent = t("cards_scope")(alerts.length);
-    value.appendChild(scope);
-    panel.append(head, value);
-    cardsEl.appendChild(panel);
+    const sev = document.createElement("td");
+    if (worst) sev.appendChild(sevBadge(worst));
+    const count = document.createElement("td");
+    count.className = "text-right tabular-nums";
+    count.textContent = numFmt(list.length);
+    tr.append(name, sev, count);
+    tbody.appendChild(tr);
   });
 }
 
@@ -240,8 +237,7 @@ export function renderRawLogs() {
 
   logs.forEach(l => {
     const row = document.createElement("div");
-    row.className = "ln";
-    row.style.borderLeftColor = LOG_SEV_COLOR[l.severity] || "var(--text-dim)";
+    row.className = logLineClass(l.severity);
     row.textContent = l.line || "";
     listEl.appendChild(row);
   });

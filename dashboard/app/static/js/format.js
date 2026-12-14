@@ -29,7 +29,7 @@ export function fullTime(iso) {
     { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }
   );
   const rel = relTime(iso);
-  return rel ? `${full} · ${rel}` : full;
+  return rel ? `${full} (${rel})` : full;
 }
 
 export function numFmt(n) {
@@ -81,9 +81,13 @@ export function loadFmt(v) {
     : Number(v).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-// Žurnalo eilutės kairės juostos spalva pagal lygį (anomalijų ir įrenginio „Visi logai").
-export const LOG_SEV_COLOR = {
-  emerg: "var(--crit)", alert: "var(--crit)", crit: "var(--crit)", err: "var(--crit)", error: "var(--crit)",
-  warning: "var(--warn)", warn: "var(--warn)",
-  notice: "var(--ok)", info: "var(--ok)", debug: "var(--text-dim)",
+// Žurnalo eilutės klasė pagal lygį (anomalijų ir įrenginio „Visi logai"): klaidos ir perspėjimai
+// spalvinami tekstu (theme.css .logs .ln.is-*), notice/info lieka įprastos spalvos.
+const LOG_SEV_CLASS = {
+  emerg: "is-err", alert: "is-err", crit: "is-err", err: "is-err", error: "is-err",
+  warning: "is-warn", warn: "is-warn", debug: "is-debug",
 };
+
+export function logLineClass(severity) {
+  return Object.hasOwn(LOG_SEV_CLASS, severity) ? `ln ${LOG_SEV_CLASS[severity]}` : "ln";
+}

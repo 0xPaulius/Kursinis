@@ -4,7 +4,7 @@ import { el, setText } from "../dom.js";
 import { state } from "../state.js";
 import { fetchJSON } from "../api.js";
 import { alertTitle, t } from "../i18n.js";
-import { durationFmt, fullTime, loadFmt, LOG_SEV_COLOR, numFmt, pctFmt, relTime, shortTime, sizeFmt } from "../format.js";
+import { durationFmt, fullTime, loadFmt, logLineClass, numFmt, pctFmt, relTime, shortTime, sizeFmt } from "../format.js";
 import { navigate, setCrumb } from "../shell.js";
 import { sparkline, token } from "../charts.js";
 import { openAlertInfo, sevBadge } from "../alert-dialog.js";
@@ -144,12 +144,16 @@ export function renderDeviceDetail() {
 
 function renderHeader(d, detail) {
   setText("dd-name", d ? d.name : "—");
-  const dot = el("dd-dot");
+  // Būsena žodžiu, spalva — kaip žemėlapio mazgo (įspėjimai per paskutinę valandą > aktyvus > neaktyvus).
   const recent = Boolean(d) && (recentAlertsForDevice(state.windowAlerts, d).length > 0
     || ((detail && detail.alerts) || []).some(a => isRecent(a)));
-  if (dot) dot.className = "app-dot" + (recent ? " bg-crit" : d && d.online ? " bg-ok" : "");
+  const statusEl = el("dd-status");
+  if (statusEl) {
+    statusEl.textContent = !d ? "" : t(recent ? "map_legend_alert" : d.online ? "dev_status_online" : "dev_status_offline");
+    statusEl.className = "text-[12px] font-medium " + (recent ? "text-crit" : d && d.online ? "text-ok" : "text-muted");
+  }
   // Versija (pvz. „Ubuntu Server 22.04 LTS") jau pasako OS; be jos — OS pavadinimas.
-  setText("dd-meta", d ? [d.os_version || osLabel(d), d.ip].filter(Boolean).join(" · ") : "");
+  setText("dd-meta", d ? [d.os_version || osLabel(d), d.ip].filter(Boolean).join(", ") : "");
   const status = detail && detail.status;
   const updated = el("dd-updated");
   if (!updated) return;
@@ -320,7 +324,7 @@ function renderFeed(feed, items) {
     const head = document.createElement("div");
     head.className = "dd-kind font-medium text-strong";
     const label = kinds[a.kind] || a.kind;
-    head.textContent = a.user ? `${label} · ${a.user}` : label;
+    head.textContent = a.user ? `${label} (${a.user})` : label;
     const text = document.createElement("div");
     text.className = "text-muted";
     text.textContent = a.text;
@@ -342,8 +346,7 @@ function renderLogs(box) {
   }
   state.deviceLogs.forEach(l => {
     const row = document.createElement("div");
-    row.className = "ln";
-    row.style.borderLeftColor = LOG_SEV_COLOR[l.severity] || "var(--text-dim)";
+    row.className = logLineClass(l.severity);
     row.textContent = l.line || "";
     box.appendChild(row);
   });
