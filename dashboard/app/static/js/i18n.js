@@ -167,9 +167,9 @@ export const I18N = {
     tut_macos_steps: [
       "Savo „MacBook“ atidarykite programą „Terminal“.",
       "Įdiekite syslog-ng (per Homebrew): brew install syslog-ng",
-      "Iš administratoriaus gaukite CA sertifikatą (ca.crt) ir įdėkite į /usr/local/etc/kursinis-ca.crt.",
-      "Į konfigūraciją įrašykite paskirties bloką (pavyzdys žemiau) — siunčiama šifruotai per TLS (6514) į {collector}.",
-      "Paleiskite paslaugą: sudo brew services start syslog-ng",
+      "Iš administratoriaus gaukite CA sertifikatą (ca.crt) ir nukopijuokite jį: sudo mkdir -p /usr/local/etc && sudo cp ca.crt /usr/local/etc/kursinis-ca.crt",
+      "Žemiau pateiktą bloką įrašykite failo $(brew --prefix)/etc/syslog-ng/syslog-ng.conf pabaigoje. Žurnalai bus siunčiami šifruotai per TLS (6514) į {collector}.",
+      "Paleiskite syslog-ng: sudo \"$(brew --prefix)/sbin/syslog-ng\". Iš naujo paleidus „Mac“, šią komandą reikia pakartoti.",
       "Po kelių minučių įrenginys pasirodys sraute.",
     ],
     tut_windows_steps: [
@@ -183,7 +183,7 @@ export const I18N = {
       "Terminale paleiskite komandą (žemiau). setup.sh nustato rsyslog ir auditd, kurie žurnalus siunčia šifruotai (TLS) į {collector}:6514 — agento diegti nereikia.",
       "Netrukus kompiuteris savo vardu (hostname) atsiras įrenginių žemėlapyje.",
     ],
-    tut_macos_code: "# /usr/local/etc/syslog-ng.conf\ndestination d_collector {\n  network(\"{collector}\" transport(\"tls\") port(6514)\n    tls(ca-file(\"/usr/local/etc/kursinis-ca.crt\") peer-verify(required-trusted)));\n};\nlog { source(s_local); destination(d_collector); };",
+    tut_macos_code: "# $(brew --prefix)/etc/syslog-ng/syslog-ng.conf\ndestination d_collector {\n  network(\"{collector}\" transport(\"tls\") port(6514)\n    tls(ca-file(\"/usr/local/etc/kursinis-ca.crt\") peer-verify(required-trusted)));\n};\nlog { source(s_local); destination(d_collector); };",
     tut_windows_code: "powershell -ExecutionPolicy Bypass -File install.ps1",
     tut_linux_code:   "tar xzf kursinis-linux.tar.gz && cd kursinis-linux && sudo ./setup.sh",
     messages_page:        "Pranešimų nustatymai",
@@ -423,9 +423,9 @@ export const I18N = {
     tut_macos_steps: [
       "On your MacBook, open the \"Terminal\" app.",
       "Install syslog-ng (via Homebrew): brew install syslog-ng",
-      "Get the CA certificate (ca.crt) from your admin and place it at /usr/local/etc/kursinis-ca.crt.",
-      "Add a destination block to the config (example below) — sent encrypted over TLS (6514) to {collector}.",
-      "Start the service: sudo brew services start syslog-ng",
+      "Get the CA certificate (ca.crt) from your admin and copy it: sudo mkdir -p /usr/local/etc && sudo cp ca.crt /usr/local/etc/kursinis-ca.crt",
+      "Add the block below to the end of $(brew --prefix)/etc/syslog-ng/syslog-ng.conf. Logs are sent encrypted over TLS (6514) to {collector}.",
+      "Start syslog-ng: sudo \"$(brew --prefix)/sbin/syslog-ng\". After the Mac restarts, run this command again.",
       "Within a few minutes the device will appear in the traffic.",
     ],
     tut_windows_steps: [
@@ -439,7 +439,7 @@ export const I18N = {
       "In a terminal, run the command below. setup.sh configures rsyslog and auditd to send logs encrypted (TLS) to {collector}:6514; no agent is installed.",
       "Shortly after, the computer appears on the device map under its own hostname.",
     ],
-    tut_macos_code: "# /usr/local/etc/syslog-ng.conf\ndestination d_collector {\n  network(\"{collector}\" transport(\"tls\") port(6514)\n    tls(ca-file(\"/usr/local/etc/kursinis-ca.crt\") peer-verify(required-trusted)));\n};\nlog { source(s_local); destination(d_collector); };",
+    tut_macos_code: "# $(brew --prefix)/etc/syslog-ng/syslog-ng.conf\ndestination d_collector {\n  network(\"{collector}\" transport(\"tls\") port(6514)\n    tls(ca-file(\"/usr/local/etc/kursinis-ca.crt\") peer-verify(required-trusted)));\n};\nlog { source(s_local); destination(d_collector); };",
     tut_windows_code: "powershell -ExecutionPolicy Bypass -File install.ps1",
     tut_linux_code:   "tar xzf kursinis-linux.tar.gz && cd kursinis-linux && sudo ./setup.sh",
     messages_page:        "Notification settings",

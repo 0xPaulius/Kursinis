@@ -120,6 +120,47 @@ Gamybiniu režimu dashboard ir Grafana veikia per HTTPS su kolektoriaus sertifik
 (`https://192.168.1.10:8080`, `https://192.168.1.10:3000`). Kad naršyklė nerodytų įspėjimo,
 administratorių kompiuteriuose įdiekite `certs/ca.crt` kaip patikimą šakninę CA.
 
+#### Kolektorius Windows arba macOS kompiuteryje
+
+Kolektorius veikia tik Linux sistemoje: `setup-collector.sh` ir `tools/gen-certs.sh` naudoja
+Linux komandų parinktis, o `docker-compose.yml` prijungia Linux sistemos failus. Windows ar macOS
+kompiuteryje sukurkite Linux virtualią mašiną ir kolektorių diekite joje. Projekto keisti nereikia.
+
+- **Virtualizacija.** Windows 10/11 Pro, Enterprise ir Education turi „Hyper-V“. Windows Home
+  kompiuteryje naudokite „VirtualBox“ arba „VMware Workstation“, „Mac“ kompiuteryje „UTM“,
+  „Parallels“ arba „VMware Fusion“.
+- **Virtuali mašina.** „Ubuntu Server 24.04 LTS“, 2 vCPU, 4 GB RAM ir 50 GB disko (30 dienų
+  žurnalų). Diegdami pažymėkite „OpenSSH server“.
+- **Tinklas.** Tiltinis (angl. bridged, „Hyper-V“ – išorinis virtualus jungiklis), ne NAT. Tada
+  mašina gauna savo adresą biuro tinkle, o kompiuteriai žurnalus siunčia tiesiai į ją.
+  Maršrutizatoriuje skirkite jai fiksuotą IP (DHCP rezervaciją), nes adresas įrašomas į sertifikatus.
+- **Paleidimas kartu su kompiuteriu.** „Hyper-V“ virtualios mašinos nustatyme „Automatic Start
+  Action“ pasirinkite „Always start this virtual machine automatically“. Tada mašina pasileis ir po
+  Windows naujinimų perkrovimo, net jei niekas neprisijungė. „VirtualBox“ ir „VMware“ turi savo
+  automatinio paleidimo nustatymus. Kompiuteris neturi užmigti.
+
+Virtualioje mašinoje:
+
+```bash
+sudo apt update && sudo apt install -y docker.io docker-compose-v2
+sudo usermod -aG docker "$USER"     # tada atsijunkite ir vėl prisijunkite
+# nukopijuokite projekto katalogą (git clone arba USB atmintine) ir jame paleiskite:
+./setup-collector.sh 192.168.1.10   # virtualios mašinos IP
+```
+
+Toliau viskas kaip gamybiniame režime. `.env` ir `certs/` kopiją (su CA raktu `certs/ca.key`)
+laikykite už virtualios mašinos ribų, pvz., šifruotoje USB atmintinėje. Be CA rakto naujų
+kompiuterių neprijungsite, o sukūrus naują CA paketus tektų iš naujo įdiegti visuose kompiuteriuose.
+
+Šie žingsniai išbandyti 2026-12-14 naujoje „Ubuntu Server 24.04“ virtualioje mašinoje (2 vCPU,
+4 GB RAM). `setup-collector.sh` truko apie pusantros minutės, o kolektorius be apkrovos naudojo
+apie 1 GB RAM ir 6 GB disko. Perkrovus mašiną, visos paslaugos vėl veikė per minutę, niekam
+neprisijungus. Kol neprijungtas nė vienas kompiuteris, viršutinėje juostoje rodoma „Yra trikdžių“:
+syslog-ng dar negavo žurnalų. „Hyper-V“, „VirtualBox“ ir „VMware“ nustatymai neišbandyti.
+
+„Docker Desktop“ ir WSL 2 kolektoriui netinka: be naudotojo prisijungimo jie nepasileidžia, o
+WSL 2 pagal nutylėjimą nepasiekiamas iš biuro tinklo.
+
 ### 3b. Offline vertinimas (RQ1–RQ4)
 
 ```bash
@@ -225,6 +266,9 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall    # -KeepSysmon
 # Linux (Debian/Ubuntu, RHEL/Fedora)
 tar xzf kursinis-linux.tar.gz && cd kursinis-linux && sudo ./setup.sh
 ```
+
+macOS kompiuteriui instrukcija rodoma dashboard'e („Prijungti kompiuterį“, syslog-ng per TLS 6514).
+Ji dar neišbandyta su „Mac“ kompiuteriu.
 
 Pakartotinis paleidimas yra ir atnaujinimas (nauja versija, adresas ar sertifikatas). Jei
 kolektorius nepasiekiamas, skriptai tik įspėja: Windows agentas bando iš naujo, kol pristato,
