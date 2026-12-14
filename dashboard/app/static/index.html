@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Logų analizė</title>
+<title data-i18n="title">Logų analizė</title>
 <script src="/static/js/theme-boot.js"></script>
 <link rel="stylesheet" href="/static/css/theme.css">
 <link rel="stylesheet" href="/static/fonts/fonts.css">
@@ -110,10 +110,11 @@
         <div id="metric-rate-value" class="stat-v">—</div>
         <svg id="metric-rate-spark" class="stat-spark" viewBox="0 0 300 44" preserveAspectRatio="none"></svg>
       </div>
-      <div id="threat-panel" class="panel stat col-span-12 sm:col-span-6 xl:col-span-3">
+      <div id="threat-panel" class="panel stat cursor-pointer col-span-12 sm:col-span-6 xl:col-span-3" role="button" tabindex="0"
+           data-i18n-title="threats_hint" title="Taisyklėmis aptikti vidutinio ir aukštesnio lygio įspėjimai per paskutinę valandą. Spustelėkite, kad atidarytumėte anomalijų puslapį.">
         <div class="panel-h">
           <span id="hero-threats-label" data-i18n="hero_threats">Grėsmės</span>
-          <small id="hero-threats-sub" data-i18n="metric_threats_sub">Aukšto / kritinio lygio</small>
+          <small id="hero-threats-sub" data-i18n="metric_threats_sub">Per paskutinę valandą</small>
         </div>
         <div id="hero-threats" class="stat-v">—</div>
       </div>
@@ -214,7 +215,7 @@
 
       <div class="panel col-span-12">
         <div class="panel-h">
-          <span><span id="logs-title" data-i18n="logs_title">Visi logai (žali įrašai)</span>
+          <span><span id="logs-title" data-i18n="logs_title">Visi logai (raw logs)</span>
             <small id="logs-subtitle" data-i18n="logs_subtitle">Naujausi aptikti sistemos žurnalo įrašai</small></span>
           <span class="flex items-center gap-2">
             <select id="logs-host-select" class="input w-auto max-w-[240px]"><option value="">Visi įrenginiai</option></select>
@@ -238,40 +239,14 @@
     <!-- Įrenginių sąrašas (#devices) -->
     <div id="devices-list">
     <div class="ctl-row">
-      <div class="relative ml-auto">
-        <button id="attack-btn" class="btn btn-danger">
-          <span class="material-symbols-outlined">bug_report</span>
-          <span id="attack-btn-label">Paleisti ataką</span>
-          <span class="material-symbols-outlined">expand_more</span>
-        </button>
-        <div id="attack-menu" class="hidden menu-pop w-72">
-          <button data-attack="ssh_bruteforce" class="menu-item">
-            <span class="material-symbols-outlined text-[17px] text-crit">login</span>
-            <span id="attack-ssh-label">SSH slaptažodžių ataka</span>
-          </button>
-          <button data-attack="firewall_spike" class="menu-item">
-            <span class="material-symbols-outlined text-[17px] text-crit">shield</span>
-            <span id="attack-firewall-label">Ugniasienės / prievadų skenavimas</span>
-          </button>
-        </div>
-      </div>
-      <button id="devices-demo-btn" class="btn">
-        <span class="material-symbols-outlined">smart_toy</span>
-        <span id="devices-demo-btn-label">Testuoti ML detektorių</span>
-      </button>
-      <button id="devices-connect-btn" class="btn">
+      <button id="devices-connect-btn" class="btn ml-auto">
         <span class="material-symbols-outlined">computer</span>
         <span id="devices-connect-btn-label">Prijungti kompiuterį</span>
       </button>
       <button id="devices-add-btn" class="btn btn-primary">
         <span class="material-symbols-outlined">add</span>
-        <span id="devices-add-btn-label">Pridėti įrenginį</span>
+        <span id="devices-add-btn-label">Pridėti demonstracinį įrenginį</span>
       </button>
-    </div>
-
-    <div id="devices-demo-status" class="hidden banner is-info mb-2">
-      <span class="material-symbols-outlined text-[17px] text-accent">info</span>
-      <span id="devices-demo-status-text"></span>
     </div>
 
     <div class="grid grid-cols-12 gap-2">
@@ -281,7 +256,7 @@
           <span class="flex items-center gap-3 text-[12px] font-normal text-muted">
             <span class="flex items-center gap-1.5"><span class="app-dot bg-ok"></span><span id="map-legend-online">Aktyvus</span></span>
             <span class="flex items-center gap-1.5"><span class="app-dot"></span><span id="map-legend-offline">Neaktyvus</span></span>
-            <span class="flex items-center gap-1.5"><span class="app-dot bg-crit"></span><span id="map-legend-alert">Su įspėjimais</span></span>
+            <span class="flex items-center gap-1.5"><span class="app-dot bg-crit"></span><span id="map-legend-alert">Su įspėjimais (per paskutinę val.)</span></span>
           </span>
         </div>
         <div class="panel-b">
@@ -304,6 +279,14 @@
       </div>
 
       <div id="devices-table-wrap" class="panel col-span-12">
+        <div class="panel-h">
+          <span id="devices-table-title" data-i18n="dev_table_title">Įrenginių sąrašas</span>
+          <label id="devices-offline-toggle" class="hidden flex items-center gap-2 text-sm">
+            <input id="devices-show-offline" type="checkbox" class="switch">
+            <span data-i18n="dev_show_offline">Rodyti neaktyvius</span>
+            <span id="devices-offline-count" class="text-dim"></span>
+          </label>
+        </div>
         <div class="overflow-x-auto">
           <table class="tbl">
             <thead><tr>
@@ -483,7 +466,7 @@
     <!-- Forma -->
     <div id="device-modal-form">
       <div class="dlg-h">
-        <span id="device-modal-title">Pridėti naują įrenginį</span>
+        <span id="device-modal-title">Pridėti demonstracinį įrenginį</span>
         <button data-close="device-modal" class="btn btn-icon btn-ghost"><span class="material-symbols-outlined">close</span></button>
       </div>
       <div class="dlg-b space-y-3">
@@ -594,7 +577,7 @@
       </div>
 
       <div id="alert-info-raw-wrap">
-        <div id="alert-info-raw-label" class="lbl">Žali log įrašai</div>
+        <div id="alert-info-raw-label" class="lbl">Raw logs</div>
         <pre id="alert-info-raw" class="mono text-[12px] p-3 rounded bg-bg border border-line overflow-x-auto whitespace-pre-wrap break-all max-h-60 overflow-y-auto"></pre>
       </div>
     </div>

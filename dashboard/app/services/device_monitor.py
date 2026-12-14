@@ -75,23 +75,21 @@ class DeviceMonitor:
         def _ensure(host: str) -> dict:
             return stats.setdefault(host, {"logs_5m": 0, "logs_1h": 0, "last_seen": None})
 
-        # Kiekiai per metric užklausas (neribojama 5000 eilučių riba)
-        m5 = await self._loki.query_metric(
-            f'sum by (host)(count_over_time({logs_selector()}[5m]))',
-            start=now - datetime.timedelta(minutes=5), end=now, step="5m",
-        )
-        m1h = await self._loki.query_metric(
-            f'sum by (host)(count_over_time({logs_selector()}[1h]))',
-            start=now - datetime.timedelta(hours=1), end=now, step="1h",
-        )
+        # Kiekiai per instant metric užklausas (neribojama 5000 eilučių riba). query_range su
+        # align_queries_with_step nukirstų naujausią žingsnį: naujas įrenginys iki 5 min atrodytų
+        # neprisijungęs, o Įrenginių skiltis rodo tik prisijungusius.
+        m5 = await self._loki.query_instant(
+            f'sum by (host)(count_over_time({logs_selector()}[5m]))', at=now)
+        m1h = await self._loki.query_instant(
+            f'sum by (host)(count_over_time({logs_selector()}[1h]))', at=now)
         for series in m5:
             host = series.get("metric", {}).get("host")
             if host:
-                _ensure(host)["logs_5m"] = _last_value(series)
+                _ensure(host)["logs_5m"] = _instant_value(series)
         for series in m1h:
             host = series.get("metric", {}).get("host")
             if host:
-                _ensure(host)["logs_1h"] = _last_value(series)
+                _ensure(host)["logs_1h"] = _instant_value(series)
 
         # Paskutinio logo laikas — paskutinė netuščia minutė per 1 val (metric query, ±1 min;
         # eilučių atsisiuntimas apribotas 5000 ir tylesnių host'ų nepasiektų)
@@ -105,6 +103,12 @@ class DeviceMonitor:
             if host and stamps:
                 _ensure(host)["last_seen"] = datetime.datetime.fromtimestamp(
                     max(stamps), tz=datetime.timezone.utc).isoformat()
+
+        # Instant kiekis apima ir dabartinę minutę, o 1 min intervalai baigiasi ties paskutine pilna
+        # minute: logai tik šioje minutėje reiškia „ką tik" (kitaip — „Aktyvus" su „Negauta").
+        for st in stats.values():
+            if st["logs_5m"] > 0 and not st["last_seen"]:
+                st["last_seen"] = now.isoformat()
 
         return stats
 
@@ -179,13 +183,9 @@ class DeviceMonitor:
         }
 
 
-def _last_value(series: dict) -> int:
-    """Grąžina paskutinę (naujausią) metric reikšmę iš Loki matrix serijos."""
-    values = series.get("values", [])
-    best = 0
-    for _ts, val in values:
-        try:
-            best = max(best, int(float(val)))
-        except (ValueError, TypeError):
-            continue
-    return best
+def _instant_value(series: dict) -> int:
+    """Instant vector reikšmė [ts, "N"] -> int (sugadinta / be reikšmės -> 0)."""
+    try:
+        return int(float(series.get("value", [0, "0"])[1]))
+    except (TypeError, ValueError, IndexError):
+        return 0

@@ -1,0 +1,1835 @@
+﻿{
+    "techniques":  [
+                       "T1110.001",
+                       "T1136.001",
+                       "T1098",
+                       "T1059.001",
+                       "T1087.001",
+                       "T1033",
+                       "T1105",
+                       "T1547.001",
+                       "T1053.005",
+                       "T1003.001",
+                       "T1070.001"
+                   ],
+    "settle_minutes":  10,
+    "estimated_wait_minutes":  112.7,
+    "units":  [
+                  {
+                      "name":  "T1110.001 #1: Brute Force Credentials of single Active Directory domain users via SMB",
+                      "techniques":  [
+                                         "T1110.001"
+                                     ],
+                      "burst":  true,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1110.001",
+                                        "exec":  "T1110.001",
+                                        "number":  1,
+                                        "guid":  "09480053-2f98-4854-be6e-71ae5f672224",
+                                        "name":  "Brute Force Credentials of single Active Directory domain users via SMB"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1136.001 #4: Create a new user in a command prompt",
+                      "techniques":  [
+                                         "T1136.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1136.001",
+                                        "exec":  "T1136.001",
+                                        "number":  4,
+                                        "guid":  "6657864e-0323-4206-9344-ac9cd7265a4f",
+                                        "name":  "Create a new user in a command prompt"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1136.001 #5: Create a new user in PowerShell",
+                      "techniques":  [
+                                         "T1136.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1136.001",
+                                        "exec":  "T1136.001",
+                                        "number":  5,
+                                        "guid":  "bc8be0ac-475c-4fbf-9b1d-9fffd77afbde",
+                                        "name":  "Create a new user in PowerShell"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1136.001 #8: Create a new Windows admin user",
+                      "techniques":  [
+                                         "T1136.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1136.001",
+                                        "exec":  "T1136.001",
+                                        "number":  8,
+                                        "guid":  "fda74566-a604-4581-a4cc-fbbe21d66559",
+                                        "name":  "Create a new Windows admin user"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1136.001 #9: Create a new Windows admin user via .NET",
+                      "techniques":  [
+                                         "T1136.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1136.001",
+                                        "exec":  "T1136.001",
+                                        "number":  9,
+                                        "guid":  "2170d9b5-bacd-4819-a952-da76dae0815f",
+                                        "name":  "Create a new Windows admin user via .NET"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1098 #1: Admin Account Manipulate",
+                      "techniques":  [
+                                         "T1098"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1098",
+                                        "exec":  "T1098",
+                                        "number":  1,
+                                        "guid":  "5598f7cb-cf43-455e-883a-f6008c5d46af",
+                                        "name":  "Admin Account Manipulate"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #1: Mimikatz",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  1,
+                                        "guid":  "f3132740-55bc-48c4-bcc0-758a459cd027",
+                                        "name":  "Mimikatz"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #2: Run BloodHound from local disk",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  2,
+                                        "guid":  "a21bb23e-e677-4ee7-af90-6931b57b6350",
+                                        "name":  "Run BloodHound from local disk"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #3: Run Bloodhound from Memory using Download Cradle",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  3,
+                                        "guid":  "bf8c1441-4674-4dab-8e4e-39d93d08f9b7",
+                                        "name":  "Run Bloodhound from Memory using Download Cradle"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #4: Mimikatz - Cradlecraft PsSendKeys",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  4,
+                                        "guid":  "af1800cf-9f9d-4fd1-a709-14b1e6de020d",
+                                        "name":  "Mimikatz - Cradlecraft PsSendKeys"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #5: Invoke-AppPathBypass",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  5,
+                                        "guid":  "06a220b6-7e29-4bd8-9d07-5b4d86742372",
+                                        "name":  "Invoke-AppPathBypass"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #6: Powershell MsXml COM object - with prompt",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  6,
+                                        "guid":  "388a7340-dbc1-4c9d-8e59-b75ad8c6d5da",
+                                        "name":  "Powershell MsXml COM object - with prompt"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #7: Powershell XML requests",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  7,
+                                        "guid":  "4396927f-e503-427b-b023-31049b9b09a6",
+                                        "name":  "Powershell XML requests"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #8: Powershell invoke mshta.exe download",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  8,
+                                        "guid":  "8a2ad40b-12c7-4b25-8521-2737b0a415af",
+                                        "name":  "Powershell invoke mshta.exe download"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #10: PowerShell Fileless Script Execution",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  10,
+                                        "guid":  "fa050f5e-bc75-4230-af73-b6fd7852cd73",
+                                        "name":  "PowerShell Fileless Script Execution"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #11: NTFS Alternate Data Stream Access",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  11,
+                                        "guid":  "8e5c5532-1181-4c1d-bb79-b3a9f5dbd680",
+                                        "name":  "NTFS Alternate Data Stream Access"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #12: PowerShell Session Creation and Use",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  12,
+                                        "guid":  "7c1acec2-78fa-4305-a3e0-db2a54cddecd",
+                                        "name":  "PowerShell Session Creation and Use"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #13: ATHPowerShellCommandLineParameter -Command parameter variations",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  13,
+                                        "guid":  "686a9785-f99b-41d4-90df-66ed515f81d7",
+                                        "name":  "ATHPowerShellCommandLineParameter -Command parameter variations"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #14: ATHPowerShellCommandLineParameter -Command parameter variations with encoded arguments",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  14,
+                                        "guid":  "1c0a870f-dc74-49cf-9afc-eccc45e58790",
+                                        "name":  "ATHPowerShellCommandLineParameter -Command parameter variations with encoded arguments"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #15: ATHPowerShellCommandLineParameter -EncodedCommand parameter variations",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  15,
+                                        "guid":  "86a43bad-12e3-4e85-b97c-4d5cf25b95c3",
+                                        "name":  "ATHPowerShellCommandLineParameter -EncodedCommand parameter variations"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #16: ATHPowerShellCommandLineParameter -EncodedCommand parameter variations with encoded arguments",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  16,
+                                        "guid":  "0d181431-ddf3-4826-8055-2dbf63ae848b",
+                                        "name":  "ATHPowerShellCommandLineParameter -EncodedCommand parameter variations with encoded arguments"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #17: PowerShell Command Execution",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  17,
+                                        "guid":  "a538de64-1c74-46ed-aa60-b995ed302598",
+                                        "name":  "PowerShell Command Execution"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #18: PowerShell Invoke Known Malicious Cmdlets",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  18,
+                                        "guid":  "49eb9404-5e0f-4031-a179-b40f7be385e3",
+                                        "name":  "PowerShell Invoke Known Malicious Cmdlets"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #19: PowerUp Invoke-AllChecks",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  19,
+                                        "guid":  "1289f78d-22d2-4590-ac76-166737e1811b",
+                                        "name":  "PowerUp Invoke-AllChecks"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1059.001 #20: Abuse Nslookup with DNS Records",
+                      "techniques":  [
+                                         "T1059.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1059.001",
+                                        "exec":  "T1059.001",
+                                        "number":  20,
+                                        "guid":  "999bff6d-dc15-44c9-9f5c-e1051bfc86e1",
+                                        "name":  "Abuse Nslookup with DNS Records"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "discovery-phase (T1087.001+T1033)",
+                      "techniques":  [
+                                         "T1087.001",
+                                         "T1033"
+                                     ],
+                      "burst":  true,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1087.001",
+                                        "exec":  "T1087.001",
+                                        "number":  8,
+                                        "guid":  "80887bec-5a9b-4efc-a81d-f83eb2eb32ab",
+                                        "name":  "Enumerate all accounts on Windows (Local)"
+                                    },
+                                    {
+                                        "technique":  "T1087.001",
+                                        "exec":  "T1087.001",
+                                        "number":  9,
+                                        "guid":  "ae4b6361-b5f8-46cb-a3f9-9cf108ccfe7b",
+                                        "name":  "Enumerate all accounts via PowerShell (Local)"
+                                    },
+                                    {
+                                        "technique":  "T1087.001",
+                                        "exec":  "T1087.001",
+                                        "number":  10,
+                                        "guid":  "a138085e-bfe5-46ba-a242-74a6fb884af3",
+                                        "name":  "Enumerate logged on users via CMD (Local)"
+                                    },
+                                    {
+                                        "technique":  "T1033",
+                                        "exec":  "T1033",
+                                        "number":  1,
+                                        "guid":  "4c4959bf-addf-4b4a-be86-8d09cc1857aa",
+                                        "name":  "System Owner/User Discovery"
+                                    },
+                                    {
+                                        "technique":  "T1033",
+                                        "exec":  "T1033",
+                                        "number":  4,
+                                        "guid":  "dcb6cdee-1fb0-4087-8bf8-88cfd136ba51",
+                                        "name":  "User Discovery With Env Vars PowerShell Script"
+                                    },
+                                    {
+                                        "technique":  "T1033",
+                                        "exec":  "T1033",
+                                        "number":  5,
+                                        "guid":  "1392bd0f-5d5a-429e-81d9-eb9d4d4d5b3b",
+                                        "name":  "GetCurrent User with PowerShell Script"
+                                    },
+                                    {
+                                        "technique":  "T1033",
+                                        "exec":  "T1033",
+                                        "number":  6,
+                                        "guid":  "3d257a03-eb80-41c5-b744-bb37ac7f65c7",
+                                        "name":  "System Discovery - SocGholish whoami"
+                                    },
+                                    {
+                                        "technique":  "T1033",
+                                        "exec":  "T1033",
+                                        "number":  7,
+                                        "guid":  "ba38e193-37a6-4c41-b214-61b33277fe36",
+                                        "name":  "System Owner/User Discovery Using Command Prompt"
+                                    },
+                                    {
+                                        "technique":  "T1033",
+                                        "exec":  "T1033",
+                                        "number":  8,
+                                        "guid":  "aab580c7-cc30-4a7c-b5a9-46a29066b022",
+                                        "name":  "User Discovery - whoami"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #7: certutil download (urlcache)",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  7,
+                                        "guid":  "dd3b61dd-7bbc-48cd-ab51-49ad1a776df0",
+                                        "name":  "certutil download (urlcache)"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #8: certutil download (verifyctl)",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  8,
+                                        "guid":  "ffd492e3-0455-4518-9fb1-46527c9f241b",
+                                        "name":  "certutil download (verifyctl)"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #9: Windows - BITSAdmin BITS Download",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  9,
+                                        "guid":  "a1921cd3-9a2d-47d5-a891-f1d0f2a7a31b",
+                                        "name":  "Windows - BITSAdmin BITS Download"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #10: Windows - PowerShell Download",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  10,
+                                        "guid":  "42dc4460-9aa6-45d3-b1a6-3955d34e1fe8",
+                                        "name":  "Windows - PowerShell Download"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #11: OSTAP Worming Activity",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  11,
+                                        "guid":  "2ca61766-b456-4fcf-a35a-1233685e1cad",
+                                        "name":  "OSTAP Worming Activity"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #12: svchost writing a file to a UNC path",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  12,
+                                        "guid":  "fa5a2759-41d7-4e13-a19c-e8f28a53566f",
+                                        "name":  "svchost writing a file to a UNC path"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #13: Download a File with Windows Defender MpCmdRun.exe",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  13,
+                                        "guid":  "815bef8b-bf91-4b67-be4c-abe4c2a94ccc",
+                                        "name":  "Download a File with Windows Defender MpCmdRun.exe"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #15: File Download via PowerShell",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  15,
+                                        "guid":  "54a4daf1-71df-4383-9ba7-f1a295d8b6d2",
+                                        "name":  "File Download via PowerShell"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #16: File download with finger.exe on Windows",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  16,
+                                        "guid":  "5f507e45-8411-4f99-84e7-e38530c45d01",
+                                        "name":  "File download with finger.exe on Windows"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #17: Download a file with IMEWDBLD.exe",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  17,
+                                        "guid":  "1a02df58-09af-4064-a765-0babe1a0d1e2",
+                                        "name":  "Download a file with IMEWDBLD.exe"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #18: Curl Download File",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  18,
+                                        "guid":  "2b080b99-0deb-4d51-af0f-833d37c4ca6a",
+                                        "name":  "Curl Download File"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #19: Curl Upload File",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  19,
+                                        "guid":  "635c9a38-6cbf-47dc-8615-3810bc1167cf",
+                                        "name":  "Curl Upload File"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #20: Download a file with Microsoft Connection Manager Auto-Download",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  20,
+                                        "guid":  "d239772b-88e2-4a2e-8473-897503401bcc",
+                                        "name":  "Download a file with Microsoft Connection Manager Auto-Download"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #21: MAZE Propagation Script",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  21,
+                                        "guid":  "70f4d07c-5c3e-4d53-bb0a-cdf3ada14baf",
+                                        "name":  "MAZE Propagation Script"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #22: Printer Migration Command-Line Tool UNC share folder into a zip file",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  22,
+                                        "guid":  "49845fc1-7961-4590-a0f0-3dbcf065ae7e",
+                                        "name":  "Printer Migration Command-Line Tool UNC share folder into a zip file"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #23: Lolbas replace.exe use to copy file",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  23,
+                                        "guid":  "54782d65-12f0-47a5-b4c1-b70ee23de6df",
+                                        "name":  "Lolbas replace.exe use to copy file"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #24: Lolbas replace.exe use to copy UNC file",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  24,
+                                        "guid":  "ed0335ac-0354-400c-8148-f6151d20035a",
+                                        "name":  "Lolbas replace.exe use to copy UNC file"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #25: certreq download",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  25,
+                                        "guid":  "6fdaae87-c05b-42f8-842e-991a74e8376b",
+                                        "name":  "certreq download"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #26: Download a file using wscript",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  26,
+                                        "guid":  "97116a3f-efac-4b26-8336-b9cb18c45188",
+                                        "name":  "Download a file using wscript"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #28: Nimgrab - Transfer Files",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  28,
+                                        "guid":  "b1729c57-9384-4d1c-9b99-9b220afb384e",
+                                        "name":  "Nimgrab - Transfer Files"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #29: iwr or Invoke Web-Request download",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  29,
+                                        "guid":  "c01cad7f-7a4c-49df-985e-b190dcf6a279",
+                                        "name":  "iwr or Invoke Web-Request download"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #30: Arbitrary file download using the Notepad++ GUP.exe binary",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  30,
+                                        "guid":  "66ee226e-64cb-4dae-80e3-5bf5763e4a51",
+                                        "name":  "Arbitrary file download using the Notepad++ GUP.exe binary"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1105 #32: File Download with Sqlcmd.exe",
+                      "techniques":  [
+                                         "T1105"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1105",
+                                        "exec":  "T1105",
+                                        "number":  32,
+                                        "guid":  "6934c16e-0b3a-4e7f-ab8c-c414acd32181",
+                                        "name":  "File Download with Sqlcmd.exe"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #1: Reg Key Run",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  1,
+                                        "guid":  "e55be3fd-3521-4610-9d1a-e210e42dcf05",
+                                        "name":  "Reg Key Run"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #2: Reg Key RunOnce",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  2,
+                                        "guid":  "554cbd88-cde1-4b56-8168-0be552eed9eb",
+                                        "name":  "Reg Key RunOnce"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #3: PowerShell Registry RunOnce",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  3,
+                                        "guid":  "eb44f842-0457-4ddc-9b92-c4caa144ac42",
+                                        "name":  "PowerShell Registry RunOnce"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #4: Suspicious vbs file run from startup Folder",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  4,
+                                        "guid":  "2cb98256-625e-4da9-9d44-f2e5f90b8bd5",
+                                        "name":  "Suspicious vbs file run from startup Folder"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #5: Suspicious jse file run from startup Folder",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  5,
+                                        "guid":  "dade9447-791e-4c8f-b04b-3a35855dfa06",
+                                        "name":  "Suspicious jse file run from startup Folder"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #6: Suspicious bat file run from startup Folder",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  6,
+                                        "guid":  "5b6768e4-44d2-44f0-89da-a01d1430fd5e",
+                                        "name":  "Suspicious bat file run from startup Folder"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #7: Add Executable Shortcut Link to User Startup Folder",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  7,
+                                        "guid":  "24e55612-85f6-4bd6-ae74-a73d02e3441d",
+                                        "name":  "Add Executable Shortcut Link to User Startup Folder"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #8: Add persistance via Recycle bin",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  8,
+                                        "guid":  "bda6a3d6-7aa7-4e89-908b-306772e9662f",
+                                        "name":  "Add persistance via Recycle bin"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #9: SystemBC Malware-as-a-Service Registry",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  9,
+                                        "guid":  "9dc7767b-30c1-4cc4-b999-50cab5e27891",
+                                        "name":  "SystemBC Malware-as-a-Service Registry"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #10: Change Startup Folder - HKLM Modify User Shell Folders Common Startup Value",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  10,
+                                        "guid":  "acfef903-7662-447e-a391-9c91c2f00f7b",
+                                        "name":  "Change Startup Folder - HKLM Modify User Shell Folders Common Startup Value"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #11: Change Startup Folder - HKCU Modify User Shell Folders Startup Value",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  11,
+                                        "guid":  "8834b65a-f808-4ece-ad7e-2acdf647aafa",
+                                        "name":  "Change Startup Folder - HKCU Modify User Shell Folders Startup Value"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #12: HKCU - Policy Settings Explorer Run Key",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  12,
+                                        "guid":  "a70faea1-e206-4f6f-8d9a-67379be8f6f1",
+                                        "name":  "HKCU - Policy Settings Explorer Run Key"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #13: HKLM - Policy Settings Explorer Run Key",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  13,
+                                        "guid":  "b5c9a9bc-dda3-4ea0-b16a-add8e81ab75f",
+                                        "name":  "HKLM - Policy Settings Explorer Run Key"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #14: HKLM - Append Command to Winlogon Userinit KEY Value",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  14,
+                                        "guid":  "f7fab6cc-8ece-4ca7-a0f1-30a22fccd374",
+                                        "name":  "HKLM - Append Command to Winlogon Userinit KEY Value"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #15: HKLM - Modify default System Shell - Winlogon Shell KEY Value ",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  15,
+                                        "guid":  "1d958c61-09c6-4d9e-b26b-4130314e520e",
+                                        "name":  "HKLM - Modify default System Shell - Winlogon Shell KEY Value "
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #16: secedit used to create a Run key in the HKLM Hive",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  16,
+                                        "guid":  "14fdc3f1-6fc3-4556-8d36-aa89d9d42d02",
+                                        "name":  "secedit used to create a Run key in the HKLM Hive"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #17: Modify BootExecute Value",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  17,
+                                        "guid":  "befc2b40-d487-4a5a-8813-c11085fb5672",
+                                        "name":  "Modify BootExecute Value"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #18: Allowing custom application to execute during new RDP logon session",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  18,
+                                        "guid":  "b051b3c0-66e7-4a81-916d-e6383bd3a669",
+                                        "name":  "Allowing custom application to execute during new RDP logon session"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #19: Creating Boot Verification Program Key for application execution during successful boot",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  19,
+                                        "guid":  "6e1666d5-3f2b-4b9a-80aa-f011322380d4",
+                                        "name":  "Creating Boot Verification Program Key for application execution during successful boot"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #20: Add persistence via Windows Context Menu",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  20,
+                                        "guid":  "de47f4a0-2acb-416d-9a6b-cee584a4c4d1",
+                                        "name":  "Add persistence via Windows Context Menu"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1547.001 #21: Turla Mosquito Run Key Persistence via rundll32 DLL Export",
+                      "techniques":  [
+                                         "T1547.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1547.001",
+                                        "exec":  "T1547.001",
+                                        "number":  21,
+                                        "guid":  "522c390e-8c86-497c-b37e-79a4eb072a89",
+                                        "name":  "Turla Mosquito Run Key Persistence via rundll32 DLL Export"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1053.005 #1: Scheduled Task Startup Script",
+                      "techniques":  [
+                                         "T1053.005"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1053.005",
+                                        "exec":  "T1053.005",
+                                        "number":  1,
+                                        "guid":  "fec27f65-db86-4c2d-b66c-61945aee87c2",
+                                        "name":  "Scheduled Task Startup Script"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1053.005 #2: Scheduled task Local",
+                      "techniques":  [
+                                         "T1053.005"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1053.005",
+                                        "exec":  "T1053.005",
+                                        "number":  2,
+                                        "guid":  "42f53695-ad4a-4546-abb6-7d837f644a71",
+                                        "name":  "Scheduled task Local"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1053.005 #4: Powershell Cmdlet Scheduled Task",
+                      "techniques":  [
+                                         "T1053.005"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1053.005",
+                                        "exec":  "T1053.005",
+                                        "number":  4,
+                                        "guid":  "af9fd58f-c4ac-4bf2-a9ba-224b71ff25fd",
+                                        "name":  "Powershell Cmdlet Scheduled Task"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1053.005 #6: WMI Invoke-CimMethod Scheduled Task",
+                      "techniques":  [
+                                         "T1053.005"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1053.005",
+                                        "exec":  "T1053.005",
+                                        "number":  6,
+                                        "guid":  "e16b3b75-dc9e-4cde-a23d-dfa2d0507b3b",
+                                        "name":  "WMI Invoke-CimMethod Scheduled Task"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1053.005 #7: Scheduled Task Executing Base64 Encoded Commands From Registry",
+                      "techniques":  [
+                                         "T1053.005"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1053.005",
+                                        "exec":  "T1053.005",
+                                        "number":  7,
+                                        "guid":  "e895677d-4f06-49ab-91b6-ae3742d0a2ba",
+                                        "name":  "Scheduled Task Executing Base64 Encoded Commands From Registry"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1053.005 #8: Import XML Schedule Task with Hidden Attribute",
+                      "techniques":  [
+                                         "T1053.005"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1053.005",
+                                        "exec":  "T1053.005",
+                                        "number":  8,
+                                        "guid":  "cd925593-fbb4-486d-8def-16cbdf944bf4",
+                                        "name":  "Import XML Schedule Task with Hidden Attribute"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1053.005 #9: PowerShell Modify A Scheduled Task",
+                      "techniques":  [
+                                         "T1053.005"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1053.005",
+                                        "exec":  "T1053.005",
+                                        "number":  9,
+                                        "guid":  "dda6fc7b-c9a6-4c18-b98d-95ec6542af6d",
+                                        "name":  "PowerShell Modify A Scheduled Task"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1053.005 #10: Scheduled Task (\"Ghost Task\") via Registry Key Manipulation",
+                      "techniques":  [
+                                         "T1053.005"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1053.005",
+                                        "exec":  "T1053.005",
+                                        "number":  10,
+                                        "guid":  "704333ca-cc12-4bcf-9916-101844881f54",
+                                        "name":  "Scheduled Task (\"Ghost Task\") via Registry Key Manipulation"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1053.005 #11: Scheduled Task Persistence via CompMgmt.msc",
+                      "techniques":  [
+                                         "T1053.005"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1053.005",
+                                        "exec":  "T1053.005",
+                                        "number":  11,
+                                        "guid":  "8fcfa3d5-ea7d-4e1c-bd3e-3c4ed315b7d2",
+                                        "name":  "Scheduled Task Persistence via CompMgmt.msc"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1053.005 #12: Scheduled Task Persistence via Eventviewer.msc",
+                      "techniques":  [
+                                         "T1053.005"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1053.005",
+                                        "exec":  "T1053.005",
+                                        "number":  12,
+                                        "guid":  "02124c37-767e-4b76-9383-c9fc366d9d4c",
+                                        "name":  "Scheduled Task Persistence via Eventviewer.msc"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1053.005 #13: Turla Topinambour Dropper and Scheduled Task Persistence",
+                      "techniques":  [
+                                         "T1053.005"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1053.005",
+                                        "exec":  "T1053.005",
+                                        "number":  13,
+                                        "guid":  "1a73e89e-a5de-404d-9784-5c2aa0b38a29",
+                                        "name":  "Turla Topinambour Dropper and Scheduled Task Persistence"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1053.005 #14: Turla KopiLuwak Scheduled Task for JavaScript Stager",
+                      "techniques":  [
+                                         "T1053.005"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1053.005",
+                                        "exec":  "T1053.005",
+                                        "number":  14,
+                                        "guid":  "6731e8a0-5aeb-4180-8a90-4f8852e56de6",
+                                        "name":  "Turla KopiLuwak Scheduled Task for JavaScript Stager"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #1: Dump LSASS.exe Memory using ProcDump",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  1,
+                                        "guid":  "0be2230c-9ab3-4ac2-8826-3199b9a0ebf8",
+                                        "name":  "Dump LSASS.exe Memory using ProcDump"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #2: Dump LSASS.exe Memory using comsvcs.dll",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  2,
+                                        "guid":  "2536dee2-12fb-459a-8c37-971844fa73be",
+                                        "name":  "Dump LSASS.exe Memory using comsvcs.dll"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #3: Dump LSASS.exe Memory using direct system calls and API unhooking",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  3,
+                                        "guid":  "7ae7102c-a099-45c8-b985-4c7a2d05790d",
+                                        "name":  "Dump LSASS.exe Memory using direct system calls and API unhooking"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #4: Dump LSASS.exe Memory using NanoDump",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  4,
+                                        "guid":  "dddd4aca-bbed-46f0-984d-e4c5971c51ea",
+                                        "name":  "Dump LSASS.exe Memory using NanoDump"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #6: Offline Credential Theft With Mimikatz",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  6,
+                                        "guid":  "453acf13-1dbd-47d7-b28a-172ce9228023",
+                                        "name":  "Offline Credential Theft With Mimikatz"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #7: LSASS read with pypykatz",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  7,
+                                        "guid":  "c37bc535-5c62-4195-9cc3-0517673171d8",
+                                        "name":  "LSASS read with pypykatz"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #8: Dump LSASS.exe Memory using Out-Minidump.ps1",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  8,
+                                        "guid":  "6502c8f0-b775-4dbd-9193-1298f56b6781",
+                                        "name":  "Dump LSASS.exe Memory using Out-Minidump.ps1"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #9: Create Mini Dump of LSASS.exe using ProcDump",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  9,
+                                        "guid":  "7cede33f-0acd-44ef-9774-15511300b24b",
+                                        "name":  "Create Mini Dump of LSASS.exe using ProcDump"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #10: Powershell Mimikatz",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  10,
+                                        "guid":  "66fb0bc1-3c3f-47e9-a298-550ecfefacbc",
+                                        "name":  "Powershell Mimikatz"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #11: Dump LSASS with createdump.exe from .Net v5",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  11,
+                                        "guid":  "9d0072c8-7cca-45c4-bd14-f852cfa35cf0",
+                                        "name":  "Dump LSASS with createdump.exe from .Net v5"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #12: Dump LSASS.exe using imported Microsoft DLLs",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  12,
+                                        "guid":  "86fc3f40-237f-4701-b155-81c01c48d697",
+                                        "name":  "Dump LSASS.exe using imported Microsoft DLLs"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #13: Dump LSASS.exe using lolbin rdrleakdiag.exe",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  13,
+                                        "guid":  "47a539d1-61b9-4364-bf49-a68bc2a95ef0",
+                                        "name":  "Dump LSASS.exe using lolbin rdrleakdiag.exe"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1003.001 #14: Dump LSASS.exe Memory through Silent Process Exit",
+                      "techniques":  [
+                                         "T1003.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1003.001",
+                                        "exec":  "T1003.001",
+                                        "number":  14,
+                                        "guid":  "eb5adf16-b601-4926-bca7-dad22adffb37",
+                                        "name":  "Dump LSASS.exe Memory through Silent Process Exit"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1070.001 #1: Clear Logs",
+                      "techniques":  [
+                                         "T1070.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1070.001",
+                                        "exec":  "T1685.005",
+                                        "number":  1,
+                                        "guid":  "e6abb60e-26b8-41da-8aae-0c35174b0967",
+                                        "name":  "Clear Logs"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1070.001 #2: Delete System Logs Using Clear-EventLog",
+                      "techniques":  [
+                                         "T1070.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1070.001",
+                                        "exec":  "T1685.005",
+                                        "number":  2,
+                                        "guid":  "b13e9306-3351-4b4b-a6e8-477358b0b498",
+                                        "name":  "Delete System Logs Using Clear-EventLog"
+                                    }
+                                ]
+                  },
+                  {
+                      "name":  "T1070.001 #4: BlackCat Ransomware Full Log Clear",
+                      "techniques":  [
+                                         "T1070.001"
+                                     ],
+                      "burst":  false,
+                      "tests":  [
+                                    {
+                                        "technique":  "T1070.001",
+                                        "exec":  "T1685.005",
+                                        "number":  4,
+                                        "guid":  "83dac837-5685-45ed-b10b-9f047572100b",
+                                        "name":  "BlackCat Ransomware Full Log Clear"
+                                    }
+                                ]
+                  }
+              ],
+    "excluded":  [
+                     {
+                         "technique":  "T1110.001",
+                         "test_number":  2,
+                         "test_guid":  "c2969434-672b-4ec8-8df0-bbb91f40e250",
+                         "test_name":  "Brute Force Credentials of single Active Directory domain user via LDAP against domain controller (NTLM or Kerberos)",
+                         "reason":  "T1110.001 #2: Brute Force Credentials of single Active Directory domain user via LDAP against domain controller (NTLM or Kerberos) - reikia AD domeno valdiklio (LDAP NTLM/Kerberos)"
+                     },
+                     {
+                         "technique":  "T1110.001",
+                         "test_number":  4,
+                         "test_guid":  "59dbeb1a-79a7-4c2a-baf4-46d0f4c761c4",
+                         "test_name":  "Password Brute User using Kerbrute Tool",
+                         "reason":  "T1110.001 #4: Password Brute User using Kerbrute Tool - reikia AD domeno ir KDC (Kerbrute)"
+                     },
+                     {
+                         "technique":  "T1110.001",
+                         "test_number":  8,
+                         "test_guid":  "ed6c2c87-bba6-4a28-ac6e-c8af3d6c2ab5",
+                         "test_name":  "ESXi - Brute Force Until Account Lockout",
+                         "reason":  "T1110.001 #8: ESXi - Brute Force Until Account Lockout - taikinys ESXi host\u0027as atomic.local (plink SSH)"
+                     },
+                     {
+                         "technique":  "T1098",
+                         "test_number":  2,
+                         "test_guid":  "a55a22e9-a3d3-42ce-bd48-2653adb8f7a9",
+                         "test_name":  "Domain Account and Group Manipulate",
+                         "reason":  "T1098 #2: Domain Account and Group Manipulate - reikia AD domeno (ActiveDirectory modulis, Domain Admins grupė)"
+                     },
+                     {
+                         "technique":  "T1098",
+                         "test_number":  9,
+                         "test_guid":  "d5b886d9-d1c7-4b6e-a7b0-460041bf2823",
+                         "test_name":  "Password Change on Directory Service Restore Mode (DSRM) Account",
+                         "reason":  "T1098 #9: Password Change on Directory Service Restore Mode (DSRM) Account - DSRM paskyra yra tik domeno valdiklyje (ntdsutil)"
+                     },
+                     {
+                         "technique":  "T1098",
+                         "test_number":  10,
+                         "test_guid":  "fc5f9414-bd67-4f5f-a08e-e5381e29cbd1",
+                         "test_name":  "Domain Password Policy Check: Short Password",
+                         "reason":  "T1098 #10: Domain Password Policy Check: Short Password - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio"
+                     },
+                     {
+                         "technique":  "T1098",
+                         "test_number":  11,
+                         "test_guid":  "68190529-069b-4ffc-a942-919704158065",
+                         "test_name":  "Domain Password Policy Check: No Number in Password",
+                         "reason":  "T1098 #11: Domain Password Policy Check: No Number in Password - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio"
+                     },
+                     {
+                         "technique":  "T1098",
+                         "test_number":  12,
+                         "test_guid":  "7d984ef2-2db2-4cec-b090-e637e1698f61",
+                         "test_name":  "Domain Password Policy Check: No Special Character in Password",
+                         "reason":  "T1098 #12: Domain Password Policy Check: No Special Character in Password - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio"
+                     },
+                     {
+                         "technique":  "T1098",
+                         "test_number":  13,
+                         "test_guid":  "b299c120-44a7-4d68-b8e2-8ba5a28511ec",
+                         "test_name":  "Domain Password Policy Check: No Uppercase Character in Password",
+                         "reason":  "T1098 #13: Domain Password Policy Check: No Uppercase Character in Password - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio"
+                     },
+                     {
+                         "technique":  "T1098",
+                         "test_number":  14,
+                         "test_guid":  "945da11e-977e-4dab-85d2-f394d03c5887",
+                         "test_name":  "Domain Password Policy Check: No Lowercase Character in Password",
+                         "reason":  "T1098 #14: Domain Password Policy Check: No Lowercase Character in Password - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio"
+                     },
+                     {
+                         "technique":  "T1098",
+                         "test_number":  15,
+                         "test_guid":  "784d1349-5a26-4d20-af5e-d6af53bae460",
+                         "test_name":  "Domain Password Policy Check: Only Two Character Classes",
+                         "reason":  "T1098 #15: Domain Password Policy Check: Only Two Character Classes - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio"
+                     },
+                     {
+                         "technique":  "T1098",
+                         "test_number":  16,
+                         "test_guid":  "81959d03-c51f-49a1-bb24-23f1ec885578",
+                         "test_name":  "Domain Password Policy Check: Common Password Use",
+                         "reason":  "T1098 #16: Domain Password Policy Check: Common Password Use - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio"
+                     },
+                     {
+                         "technique":  "T1059.001",
+                         "test_number":  9,
+                         "test_guid":  "cc50fa2a-a4be-42af-a88f-e347ba0bf4d7",
+                         "test_name":  "Powershell Invoke-DownloadCradle",
+                         "reason":  "T1059.001 #9: Powershell Invoke-DownloadCradle - manual executor - Invoke-AtomicTest nevykdo"
+                     },
+                     {
+                         "technique":  "T1059.001",
+                         "test_number":  21,
+                         "test_guid":  "6a5b2a50-d037-4879-bf01-43d4d6cbf73f",
+                         "test_name":  "SOAPHound - Dump BloodHound Data",
+                         "reason":  "T1059.001 #21: SOAPHound - Dump BloodHound Data - SOAPHound: reikia domeno valdiklio (numatytas DC 10.0.1.14) ir domeno paskyros"
+                     },
+                     {
+                         "technique":  "T1059.001",
+                         "test_number":  22,
+                         "test_guid":  "4099086c-1470-4223-8085-8186e1ed5948",
+                         "test_name":  "SOAPHound - Build Cache",
+                         "reason":  "T1059.001 #22: SOAPHound - Build Cache - SOAPHound: reikia domeno valdiklio (numatytas DC 10.0.1.14) ir domeno paskyros"
+                     },
+                     {
+                         "technique":  "T1087.001",
+                         "test_number":  11,
+                         "test_guid":  "9762ac6e-aa60-4449-a2f0-cbbd0e1fd22c",
+                         "test_name":  "ESXi - Local Account Discovery via ESXCLI",
+                         "reason":  "T1087.001 #11: ESXi - Local Account Discovery via ESXCLI - taikinys ESXi host\u0027as atomic.local (plink SSH)"
+                     },
+                     {
+                         "technique":  "T1033",
+                         "test_number":  3,
+                         "test_guid":  "29857f27-a36f-4f7e-8084-4557cd6207ca",
+                         "test_name":  "Find computers where user has session - Stealth mode (PowerView)",
+                         "reason":  "T1033 #3: Find computers where user has session - Stealth mode (PowerView) - PowerView Invoke-UserHunter ieško sesijų domeno kompiuteriuose - be domeno technikos veiksmas neatliekamas"
+                     },
+                     {
+                         "technique":  "T1105",
+                         "test_number":  33,
+                         "test_guid":  "c82b1e60-c549-406f-9b00-0a8ae31c9cfe",
+                         "test_name":  "Remote File Copy using PSCP",
+                         "reason":  "T1105 #33: Remote File Copy using PSCP - kopijuoja į SSH paskyrą atomic@127.0.0.1, kurios VM nėra"
+                     },
+                     {
+                         "technique":  "T1105",
+                         "test_number":  34,
+                         "test_guid":  "2a4b0d29-e5dd-4b66-b729-07423ba1cd9d",
+                         "test_name":  "Windows push file using scp.exe",
+                         "reason":  "T1105 #34: Windows push file using scp.exe - taikinys adversary-host (SSH/SFTP serveris), lab jo nėra"
+                     },
+                     {
+                         "technique":  "T1105",
+                         "test_number":  35,
+                         "test_guid":  "401667dc-05a6-4da0-a2a7-acfe4819559c",
+                         "test_name":  "Windows pull file using scp.exe",
+                         "reason":  "T1105 #35: Windows pull file using scp.exe - taikinys adversary-host (SSH/SFTP serveris), lab jo nėra"
+                     },
+                     {
+                         "technique":  "T1105",
+                         "test_number":  36,
+                         "test_guid":  "205e676e-0401-4bae-83a5-94b8c5daeb22",
+                         "test_name":  "Windows push file using sftp.exe",
+                         "reason":  "T1105 #36: Windows push file using sftp.exe - taikinys adversary-host (SSH/SFTP serveris), lab jo nėra"
+                     },
+                     {
+                         "technique":  "T1105",
+                         "test_number":  37,
+                         "test_guid":  "3d25f1f2-55cb-4a41-a523-d17ad4cfba19",
+                         "test_name":  "Windows pull file using sftp.exe",
+                         "reason":  "T1105 #37: Windows pull file using sftp.exe - taikinys adversary-host (SSH/SFTP serveris), lab jo nėra"
+                     },
+                     {
+                         "technique":  "T1105",
+                         "test_number":  38,
+                         "test_guid":  "3dd6a6cf-9c78-462c-bd75-e9b54fc8925b",
+                         "test_name":  "Download a file with OneDrive Standalone Updater",
+                         "reason":  "T1105 #38: Download a file with OneDrive Standalone Updater - reikia OneDrive (Windows 10 LTSC jo neturi)"
+                     },
+                     {
+                         "technique":  "T1053.005",
+                         "test_number":  3,
+                         "test_guid":  "2e5eac3e-327b-4a88-a0c0-c4057039a8dd",
+                         "test_name":  "Scheduled task Remote",
+                         "reason":  "T1053.005 #3: Scheduled task Remote - reikia domeno paskyros (numatyta DOMAIN\\user) užduočiai nuotoliniame taikinyje"
+                     },
+                     {
+                         "technique":  "T1053.005",
+                         "test_number":  5,
+                         "test_guid":  "ecd3fa21-7792-41a2-8726-2c5c673414d3",
+                         "test_name":  "Task Scheduler via VBA",
+                         "reason":  "T1053.005 #5: Task Scheduler via VBA - reikia Microsoft Word (neįdiegtas)"
+                     },
+                     {
+                         "technique":  "T1003.001",
+                         "test_number":  5,
+                         "test_guid":  "dea6c349-f1c6-44f3-87a1-1ed33a59a607",
+                         "test_name":  "Dump LSASS.exe Memory using Windows Task Manager",
+                         "reason":  "T1003.001 #5: Dump LSASS.exe Memory using Windows Task Manager - manual executor (Task Manager GUI) - Invoke-AtomicTest nevykdo"
+                     },
+                     {
+                         "technique":  "T1070.001",
+                         "test_number":  3,
+                         "test_guid":  "1b682d84-f075-4f93-9a89-8a8de19ffd6e",
+                         "test_name":  "Clear Event Logs via VBA",
+                         "reason":  "T1070.001 #3: Clear Event Logs via VBA - reikia Microsoft Word (neįdiegtas)"
+                     }
+                 ]
+}

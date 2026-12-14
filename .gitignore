@@ -1,19 +1,32 @@
+# Python environments, caches and test output
 __pycache__/
 *.pyc
 *.pyo
-.env
-*.log
 .venv/
 venv/
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local settings and tools
+.env
+*.log
 .claude/
+.observer.lock
 .lo-profile/
+.tools/
+
+# Local thesis sources, datasets and results
 scripts/
 LaTex/
-.tools/
 datasets/
 eval-results/
+
+# Collector certificates and generated TLS configuration
 certs/*
 !certs/.gitkeep
 config/syslog-ng/conf.d/tls.conf

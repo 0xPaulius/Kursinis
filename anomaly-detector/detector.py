@@ -34,22 +34,22 @@ import signal
 import sys
 import time
 from collections import Counter, defaultdict, deque
-from typing import Optional
 
 import joblib
 import numpy as np
 import requests
 from sklearn.ensemble import IsolationForest
 
-from common import (  # noqa: F401  (re-eksportuojama testams ir evaluation paketui)
+import attack_catalog
+from common import (
     ALERT_COOLDOWN_SECONDS,
     ALERT_WEBHOOK_URL,
     ANOMALY_DB_PATH,
     BASELINE_WINDOW_HOURS,
     CHECK_INTERVAL,
     DATA_DIR,
-    ENABLE_ML,
     ENABLE_LINUX_RULES,
+    ENABLE_ML,
     ENABLE_WINDOWS_RULES,
     LOG_SPIKE_MULTIPLIER,
     LOKI_URL,
@@ -64,9 +64,8 @@ from common import (  # noqa: F401  (re-eksportuojama testams ir evaluation pake
     logger,
     utcnow,
 )
-import attack_catalog
-from windows_rules import WindowsRuleDetector
 from linux_rules import LinuxEndpointRuleDetector
+from windows_rules import WindowsRuleDetector
 
 _ERROR_MATCHER = 'severity=~"err|crit|alert|emerg|error"'
 # Pirmas IPv4 eilutėje (kaip re.search); eilutės be IP neskaičiuojamos.
@@ -83,12 +82,12 @@ class RuleBasedDetector:
     Tikrina žinomus pavojingus pattern'us.
     """
 
-    def __init__(self, loki: LokiClient, selectors: Optional[Selectors] = None):
+    def __init__(self, loki: LokiClient, selectors: Selectors | None = None):
         self.loki = loki
         self.sel = selectors or Selectors()
 
     def check_ssh_bruteforce(
-        self, window_minutes: int = 5, now: Optional[datetime.datetime] = None
+        self, window_minutes: int = 5, now: datetime.datetime | None = None
     ) -> list[Alert]:
         """
         Aptinka SSH brute-force atakas.
@@ -146,7 +145,7 @@ class RuleBasedDetector:
         return alerts
 
     def check_unauthorized_access(
-        self, window_minutes: int = 5, now: Optional[datetime.datetime] = None
+        self, window_minutes: int = 5, now: datetime.datetime | None = None
     ) -> list[Alert]:
         """
         Aptinka bandymus prisijungti su neegzistuojančiais vartotojais.
@@ -202,7 +201,7 @@ class RuleBasedDetector:
         return alerts
 
     def check_firewall_events(
-        self, window_minutes: int = 5, now: Optional[datetime.datetime] = None
+        self, window_minutes: int = 5, now: datetime.datetime | None = None
     ) -> list[Alert]:
         """
         Aptinka neįprastai didelį blokuojamų paketų kiekį.
@@ -245,7 +244,7 @@ class StatisticalDetector:
     alertina kai reikšmė viršija N sigma.
     """
 
-    def __init__(self, loki: LokiClient, selectors: Optional[Selectors] = None, job: str = "syslog"):
+    def __init__(self, loki: LokiClient, selectors: Selectors | None = None, job: str = "syslog"):
         self.loki = loki
         self.sel = selectors or Selectors()
         # Srauto šeima (syslog / windows) — RQ3 atskiriems baseline'ams.
@@ -269,7 +268,7 @@ class StatisticalDetector:
         return self.loki.count(f"sum(count_over_time({selector}[{window_minutes}m]))", at=now)
 
     def check_log_volume_spike(
-        self, window_minutes: int = 5, now: Optional[datetime.datetime] = None
+        self, window_minutes: int = 5, now: datetime.datetime | None = None
     ) -> list[Alert]:
         """
         Aptinka staigų logų kiekio šuolį (spike).
@@ -331,7 +330,7 @@ class StatisticalDetector:
         return alerts
 
     def check_error_rate(
-        self, window_minutes: int = 5, now: Optional[datetime.datetime] = None
+        self, window_minutes: int = 5, now: datetime.datetime | None = None
     ) -> list[Alert]:
         """
         Tikrina ar error logų proporcija neviršija normos.
@@ -382,8 +381,8 @@ class MLDetector:
         self,
         loki: LokiClient,
         contamination: float = 0.05,
-        selectors: Optional[Selectors] = None,
-        state_dir: Optional[str] = DATA_DIR,
+        selectors: Selectors | None = None,
+        state_dir: str | None = DATA_DIR,
         job: str = "syslog",
     ):
         self.loki = loki
@@ -503,7 +502,7 @@ class MLDetector:
         return True
 
     def detect(
-        self, window_minutes: int = 10, now: Optional[datetime.datetime] = None
+        self, window_minutes: int = 10, now: datetime.datetime | None = None
     ) -> list[Alert]:
         """
         Vykdo ML anomalijų aptikimą.
@@ -578,10 +577,10 @@ class Engine:
     def __init__(
         self,
         loki: LokiClient,
-        selectors: Optional[Selectors] = None,
+        selectors: Selectors | None = None,
         enable_ml: bool = ENABLE_ML,
         ml_every_n_cycles: int = ML_EVERY_N_CYCLES,
-        ml_state_dir: Optional[str] = DATA_DIR,
+        ml_state_dir: str | None = DATA_DIR,
         cooldown_seconds: int = ALERT_COOLDOWN_SECONDS,
         enable_windows: bool = ENABLE_WINDOWS_RULES,
         enable_linux: bool = ENABLE_LINUX_RULES,
@@ -710,7 +709,7 @@ class AlertSender:
             if os.path.exists(ANOMALY_DB_PATH):
                 with open(ANOMALY_DB_PATH, "r") as f:
                     history = json.load(f)
-        except (json.JSONDecodeError, IOError):
+        except (OSError, json.JSONDecodeError):
             history = []
 
         for alert in alerts:
@@ -728,7 +727,7 @@ class AlertSender:
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp_path, ANOMALY_DB_PATH)
-        except IOError as e:
+        except OSError as e:
             logger.error(f"Istorijos rašymo klaida: {e}")
 
 

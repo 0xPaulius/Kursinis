@@ -19,7 +19,7 @@ def _tick(minute: int, methods: list[str]) -> dict:
 
 
 def test_tick_truth_uses_trailing_window():
-    ticks = [_tick(m, []) for m in range(0, 20)]
+    ticks = [_tick(m, []) for m in range(20)]
     attack = (T0 + datetime.timedelta(minutes=7, seconds=30)).timestamp()
     truth = metrics.tick_truth(ticks, [attack], window_s=300)
     # Positive for ticks whose window (t-5min, t] contains 07:30 -> minutes 8..12
@@ -65,7 +65,7 @@ def test_score_mcnemar_counts_a_false_alarm_burst_once_per_window(tmp_path):
 
 
 def test_per_attack_latency_per_layer():
-    ticks = [_tick(m, ["statistical"] if m == 12 else []) for m in range(0, 30)]
+    ticks = [_tick(m, ["statistical"] if m == 12 else []) for m in range(30)]
     interval = {"name": "scan", "start": (T0 + datetime.timedelta(minutes=10)).isoformat(),
                 "end": (T0 + datetime.timedelta(minutes=11)).isoformat()}
     row = metrics.per_attack([interval], ticks, window_s=300)[0]
@@ -80,3 +80,19 @@ def test_bootstrap_ci_bounds_contain_point_estimate():
     point = metrics.confusion(pred, truth)["f1"]
     lo, hi = metrics.block_bootstrap_ci(pred, truth, "f1", block=30, n_boot=200)
     assert lo <= point <= hi
+
+
+def test_bootstrap_block_spans_one_hour_whatever_the_replay_step(tmp_path):
+    # Lab replay'us leidžiamas su --step 5: 60 tick'ų blokas būtų 5 min, ne 1 val.
+    def ticks(step_s: int, n: int) -> list[dict]:
+        return [{"t": (T0 + datetime.timedelta(seconds=i * step_s)).isoformat(), "raw": [], "new": []}
+                for i in range(n)]
+
+    assert metrics.tick_block(ticks(5, 100)) == 720
+    assert metrics.tick_block(ticks(60, 100)) == 60
+    assert metrics.tick_block(ticks(60, 1)) == 1
+    (tmp_path / "ticks.jsonl").write_text("\n".join(json.dumps(t) for t in ticks(5, 50)))
+    (tmp_path / "meta.json").write_text(json.dumps(
+        {"dataset": "t", "attack_event_times": [], "attack_intervals": []}))
+    result = metrics.score(tmp_path / "ticks.jsonl", tmp_path / "meta.json", bootstrap=5)
+    assert result["bootstrap_block_ticks"] == 720

@@ -5,6 +5,8 @@ import { state } from "../state.js";
 import { sevLabel, t } from "../i18n.js";
 import { numFmt, relTime } from "../format.js";
 import { alertRow } from "../alert-dialog.js";
+import { recentThreats, worstSeverity } from "../alert-window.js";
+import { navigate } from "../shell.js";
 import { applyAxes, areaFill, sparkline, themeOptions, token, track } from "../charts.js";
 
 // main.js duomenų įkėlimo funkcijos (puslapiai main.js neimportuoja).
@@ -230,10 +232,15 @@ function renderKeyEvents() {
   state.alerts.slice(0, 4).forEach(a => tbody.appendChild(alertRow(a)));
 }
 
+// Taisyklių įspėjimai nuo vidutinio lygio per paskutinę valandą: raudona — jei yra aukšto ar
+// kritinio, geltona — jei tik vidutinio, neutrali — kai grėsmių nėra.
 function renderThreats() {
-  const n = state.alerts.filter(a => a.severity === "critical" || a.severity === "high").length;
-  setText("hero-threats", String(n));
-  el("threat-panel")?.classList.toggle("stat-threat", n > 0);
+  const threats = recentThreats(state.windowAlerts);
+  const worst = worstSeverity(threats);
+  setText("hero-threats", String(threats.length));
+  const panel = el("threat-panel");
+  panel?.classList.toggle("stat-threat", worst === "high" || worst === "critical");
+  panel?.classList.toggle("stat-threat-warn", worst === "medium");
 }
 
 const SEVERITIES = ["critical", "high", "medium", "low"];
@@ -284,6 +291,11 @@ export function init(context) {
   el("range-btn")?.addEventListener("click", toggleRangeMenu);
   el("traffic-device-select")?.addEventListener("change", onTrafficDeviceChange);
   el("refresh-btn")?.addEventListener("click", () => { ctx.loadTrafficHistory(); ctx.loadTrafficCurrent(); });
+  const threatPanel = el("threat-panel");
+  threatPanel?.addEventListener("click", () => navigate("anomalies"));
+  threatPanel?.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate("anomalies"); }
+  });
 }
 
 export function render() {

@@ -31,19 +31,42 @@ export function alertRow(a) {
   sevTd.appendChild(sevBadge(a.severity));
   tr.appendChild(sevTd);
   cell(alertTitle(a.alert_type, a.title));
-  cell(a.source_ip || "—", "mono text-muted");
+  cell(knownIp(a.source_ip) || "—", "mono text-muted");
   cell(a.source_host || "—");
   cell((a.attack_techniques || []).join(", ") || "—", "mono text-accent whitespace-nowrap");
   return tr;
 }
 
-// Įvykio tipo ikona (detalių lange) ir rizika (anomalijų puslapio skydeliuose)
+// Windows SSH nesėkmingiems prisijungimams šaltinio adreso neįrašo („-") — tai ne adresas.
+function knownIp(ip) {
+  return ip && ip !== "-" ? ip : "";
+}
+
+// Įvykio tipo ikona detalių lange (lygis rodomas iš paties įspėjimo, ne iš tipo).
 export const ANOMALY_CARD_CFG = {
-  ssh_bruteforce:    { icon: "login",         risk: "medium"   },
-  invalid_user_scan: { icon: "person_off",    risk: "critical" },
-  firewall_spike:    { icon: "shield",        risk: "critical" },
-  high_error_rate:   { icon: "error_outline", risk: "warning"  },
-  log_volume_spike:  { icon: "bar_chart",     risk: "medium"   },
+  ssh_bruteforce:              { icon: "login" },
+  invalid_user_scan:           { icon: "person_off" },
+  firewall_spike:              { icon: "shield" },
+  high_error_rate:             { icon: "error_outline" },
+  log_volume_spike:            { icon: "bar_chart" },
+  win_failed_logon_bruteforce: { icon: "password" },
+  win_password_spray:          { icon: "groups" },
+  win_account_lockout:         { icon: "lock" },
+  win_account_created:         { icon: "person_add" },
+  win_admin_group_add:         { icon: "admin_panel_settings" },
+  win_audit_log_cleared:       { icon: "delete_sweep" },
+  win_suspicious_powershell:   { icon: "terminal" },
+  win_discovery_burst:         { icon: "travel_explore" },
+  win_lolbin_network:          { icon: "public" },
+  win_startup_persistence:     { icon: "restart_alt" },
+  win_autostart_registry:      { icon: "restart_alt" },
+  win_download_tool:           { icon: "download" },
+  win_powershell_download:     { icon: "download" },
+  win_account_renamed:         { icon: "badge" },
+  linux_sudo_auth_failure:     { icon: "password" },
+  linux_account_created:       { icon: "person_add" },
+  linux_suspicious_execve:     { icon: "terminal" },
+  linux_discovery_burst:       { icon: "travel_explore" },
 };
 
 // Parodo/paslepia eilutę informacijos lange (ir įrašo reikšmę).
@@ -91,7 +114,7 @@ export function openAlertInfo(a) {
   el("alert-info-severity")?.replaceChildren(sevBadge(a.severity));
   setText("alert-info-time", fullTime(a.timestamp));
 
-  setAlertRow("alert-info-ip-row", "alert-info-ip", a.source_ip);
+  setAlertRow("alert-info-ip-row", "alert-info-ip", knownIp(a.source_ip));
   setAlertRow("alert-info-host-row", "alert-info-host", a.source_host);
   setText("alert-info-method", methodLabel(a.detection_method));
 
@@ -123,7 +146,7 @@ export function openAlertInfo(a) {
 
   renderAlertDetails(a.details);
 
-  // Žali log įrašai, sukėlę įspėjimą
+  // Raw log įrašai, sukėlę įspėjimą
   const rawWrap = el("alert-info-raw-wrap");
   const rawPre = el("alert-info-raw");
   const lines = Array.isArray(a.sample_lines) ? a.sample_lines : [];

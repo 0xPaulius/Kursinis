@@ -37,7 +37,7 @@ DEFAULT_OS_VERSION = {
 }
 
 # Numatytieji demonstraciniai įrenginiai — kad sistema iškart turėtų realistišką
-# srautą (žemėlapis + „Paleisti demonstraciją" mygtukas). Dashboard fonis ciklas
+# srautą (žemėlapis + `./demo.sh attack` scenarijai). Dashboard fonis ciklas
 # (main.py) generuoja jiems normalų srautą, tad jie matomi kaip aktyvūs. Pridedami
 # tik jei jų dar nėra (neperrašo vartotojo pridėtų įrenginių) ir vartotojas jų neištrynė.
 DEFAULT_DEVICES = [

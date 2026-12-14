@@ -21,14 +21,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.routers import traffic, alerts, health, auth, devices, stream, notifications, attack
+from app.routers import (
+    alerts,
+    attack,
+    auth,
+    devices,
+    health,
+    notifications,
+    stream,
+    traffic,
+)
 from app.services.alert_reader import AlertReader
 from app.services.device_details import DeviceDetailsService
 from app.services.device_monitor import DeviceMonitor
 from app.services.device_registry import DeviceRegistry
+from app.services.health_checker import HealthChecker
 from app.services.host_info import HostInfo
 from app.services.loki_client import AsyncLokiClient
-from app.services.health_checker import HealthChecker
 from app.services.notifier import Notifier
 from app.services.syslog_emitter import SyslogEmitter
 

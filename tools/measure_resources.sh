@@ -11,7 +11,7 @@ set -euo pipefail
 INTERVAL="${INTERVAL:-10}"
 DURATION="${DURATION:-600}"
 OUT="${OUT:-resources-$(date +%Y%m%d-%H%M%S).csv}"
-LOKI="${LOKI:-http://localhost:3100}"
+LOKI_CONTAINER="${LOKI_CONTAINER:-loki}"   # Loki neturi host prievado — metrikos per docker exec
 PROJECT="${COMPOSE_PROJECT_NAME:-kursinis}"
 
 echo "timestamp,container,cpu_pct,mem_used_mb,mem_pct,loki_streams" > "$OUT"
@@ -21,12 +21,16 @@ echo "[*] Matuojama kas ${INTERVAL}s iki $(date -d "@$end" 2>/dev/null || echo "
 while [ "$(date +%s)" -lt "$end" ]; do
   ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   # Loki aktyvių srautų skaičius (indekso kardinalumas — RAM pagrindinis veiksnys).
-  streams=$(curl -s "${LOKI}/metrics" 2>/dev/null \
-    | awk -F' ' '/^loki_ingester_memory_streams / {sum+=$2} END {printf "%d", sum}')
-  streams="${streams:-NA}"
-  # Vienkartinis docker stats momentas visiems projekto konteineriams.
-  docker stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}},{{.MemPerc}}' \
-    | grep -E "^(${PROJECT}[-_]|syslog-ng|loki|grafana|alloy|anomaly-detector|dashboard|loki-eval)" \
+  # Loki 3.x metrika turi etiketę (loki_ingester_memory_streams{tenant="fake"} 10); nepavykus
+  # užklausai rašoma NA, ne 0, o `|| true` neleidžia `set -e -o pipefail` nutraukti matavimo.
+  streams=$( { timeout 10 docker exec "$LOKI_CONTAINER" wget -T 5 -qO- http://127.0.0.1:3100/metrics 2>/dev/null || true; } \
+    | awk '/^loki_ingester_memory_streams[{ ]/ {sum+=$NF; n++} END {if (n) printf "%d", sum; else printf "NA"}')
+  # Vienkartinis docker stats momentas visiems projekto konteineriams. Nepavykęs momentas
+  # praleidžiamas (pranešimas į stderr): viena klaida neturi nutraukti kelių valandų matavimo.
+  stats=$(timeout 30 docker stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}},{{.MemPerc}}' 2>/dev/null || true)
+  [ -n "$stats" ] || echo "[!] ${ts}: docker stats nepavyko — momentas praleistas" >&2
+  printf '%s\n' "$stats" \
+    | { grep -E "^(${PROJECT}[-_]|syslog-ng|loki|grafana|alloy|anomaly-detector|dashboard|loki-eval)" || true; } \
     | while IFS=',' read -r name cpu memusage mempct; do
         mem_mb=$(echo "$memusage" | awk '{
           v=$1; unit=$1;

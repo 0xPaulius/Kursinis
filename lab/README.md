@@ -62,52 +62,83 @@ SYNTHETIC_TRAFFIC=false docker compose up -d dashboard
 
 ## 4. Ataka-laisvas langas (FPR)
 
-Paleiskite 24–48 val. tik gerybinės veiklos, kad išmatuotumėte klaidingai teigiamų dalį:
+Paleiskite 24–48 val. tik gerybinės veiklos, kad išmatuotumėte klaidingai teigiamų dalį.
+Prieš pradėdami: užbaikite laukiantį Windows Update perkrovimą ir sustabdykite atnaujinimus
+lango laikui (automatinis perkrovimas nutraukia `benign.ps1`), nukopijuokite į VM naujausią
+`benign.ps1` ir padarykite VM momentinę kopiją. Lango metu prie VM nesijunkite: nuotolinis
+PowerShell su `-EncodedCommand` pats sukelia `win_suspicious_powershell`. Pirma valanda —
+statistinio sluoksnio apšilimas, todėl langas 25 val.:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File benign.ps1 -DurationSeconds 86400   # win11-lab
+powershell -ExecutionPolicy Bypass -File benign.ps1 -DurationSeconds 90000   # win11-lab, iš konsolės
 ```
 ```bash
-DURATION=86400 ./linux/benign.sh                                             # linux-target
+DURATION=90000 ./linux/benign.sh                                             # linux-target
 ```
+
+Langas neturi atakų intervalų, todėl eksportuojamas pagal laiką (`--start/--end`, žr. 6 sk.).
 
 ## 5. Atakos su etaloniniu žymėjimu
 
 ```powershell
-# win11-lab: ATT&CK technikos per Atomic Red Team (Attire laiko žymos = ground truth)
-powershell -ExecutionPolicy Bypass -File run-atomics.ps1 -OutDir C:\lab-results
+# win11-lab (administratorius): 1) planas be vykdymo - peržiūrėkite ir užfiksuokite (commit)
+powershell -ExecutionPolicy Bypass -File run-atomics.ps1 -OutDir C:\lab-results -PlanOnly
+# 2) vertinamas paleidimas; -ExcludeFile: iš anksto nuspręsti netaikytini testai ("<guid>  # priežastis")
+powershell -ExecutionPolicy Bypass -File run-atomics.ps1 -OutDir C:\lab-results -ExcludeFile exclude.txt
 ```
+
+RQ2 protokolas (`run-atomics.ps1`): vienas intervalas = vienas atomic testas
+(`-TestGuids`); prerekvizitai parsiunčiami prieš matuojamą langą (+`-SettleMinutes` 10);
+4625 / discovery technikos atskiriamos `-BurstGapSeconds` (330 s) pauzėmis, o T1087.001 +
+T1033 vykdomos kaip vienas `discovery-phase` scenarijus; T1070.001 — paskutinė. Išvestis:
+`ground_truth-*.json`, `defender-*.json` (Defender aptikimai), `excluded-*.json`,
+`attire-*/`. Technika, kurios YAML pašalino Defender (pvz. `T1059.001.yaml`), įrašoma į
+`excluded-*.json`, o ne tyliai praleidžiama.
+
+Scoringas (`metrics.technique_recall`): alerto epizodas įskaitomas tik jo pradžioje ir tik
+vienam intervalui (`[start, end + 5 min]`, uodega nukerpama ties kito to paties host'o
+testo pradžia; Kali intervalai, kurių host yra IP, tinka bet kuriam host'ui);
+pataikymas — tik tikslus technikos atitikimas (tėvinė technika = „dalinai"); nepataikyti
+testai su `prereqs=not_met` arba Defender aptikimu į vardiklį neįeina; mikro/makro recall
+su Clopper–Pearson 95 % CI.
 ```bash
 # kali: Linux atakos prieš taikinį
 TARGET=192.168.122.50 ./kali/attacks.sh
 ```
 
-Perkelkite `ground_truth-*.json` (Windows) ir `ground_truth.jsonl` (Kali) į kolektorių.
+Perkelkite `ground_truth-*.json` ir `defender-*.json` (Windows) bei `ground_truth.jsonl`
+(Kali) į kolektorių.
 
 ## 6. Etaloninio žymėjimo sujungimas ir vertinimas
 
 ```bash
-# Vienas ground_truth.json iš visų šaltinių
-python lab/collect_ground_truth.py ground_truth.json \
-    lab-results/ground_truth-*.json kali/ground_truth.jsonl
+# Vienas ground_truth.json iš visų šaltinių (VM failai -> eval-results/<rinkinys>/raw-<laikas>/)
+RAW=eval-results/lab-2022/raw-20261102-150351
+python3 lab/collect_ground_truth.py $RAW/ground_truth.json \
+    $RAW/ground_truth-*.json $RAW/defender-*.json $RAW/ground_truth.jsonl
 
-# Eksportuoti gyvą langą -> loki-eval + meta.json (reikia --profile eval)
-docker compose --profile eval up -d loki-eval
-python lab/export_run.py --dataset lab-2022 --ground-truth ground_truth.json \
-    --live-loki http://localhost:3100 --eval-loki http://localhost:3101
+# Loki neturi host prievado: eksportas ir atkartojimas vyksta evaluator konteineryje.
+# Eksportuokite tik praėjus end + pad (numatyta 30 min).
+docker compose --profile eval run --rm -v "$PWD/lab:/lab:ro" --entrypoint python evaluator \
+    /lab/export_run.py --dataset lab-2022 --ground-truth /results/lab-2022/raw-20261102-150351/ground_truth.json \
+    --live-loki http://loki:3100 --eval-loki http://loki-eval:3100 --results /results --datasets /datasets
+# Be atakų langas: vietoj --ground-truth nurodykite --start 2026-11-03T08:00:00Z --end 2026-11-04T09:00:00Z
+# (laikas su zona; išvedamas kiekvieno job'o įrašų skaičius ir didžiausia pertrauka)
 
-# Atkartojamas scoringas tuo pačiu Engine kaip gyvai
-cd anomaly-detector
-python -m evaluation --loki http://localhost:3101 --results ../eval-results \
-    run   --dataset lab-2022 --run-id lab
-python -m evaluation --results ../eval-results score  --dataset lab-2022 --run-id lab
-python -m evaluation --results ../eval-results report --dataset lab-2022 --run-id lab
+# Atkartojamas scoringas tuo pačiu Engine kaip gyvai (GIT_SHA įrašomas į run.json)
+export GIT_SHA=$(git describe --always --dirty)
+docker compose --profile eval run --rm evaluator run    --dataset lab-2022 --run-id lab --step 5   # testai 20–90 s vienas nuo kito
+docker compose --profile eval run --rm evaluator score  --dataset lab-2022 --run-id lab
+docker compose --profile eval run --rm evaluator report --dataset lab-2022 --run-id lab
 ```
 
 `score` pateikia precision/recall/F1/FPR kiekvienam sluoksniui, per-technika recall
 (RQ2) ir alertų kiekius prieš/po cooldown.
 
 ## 7. Išteklių matavimas (RQ4)
+
+Matuokite su sustabdytu `loki-eval` (`docker compose stop loki-eval` — vertinimo Loki nėra
+gamybinio stack'o dalis); Loki srautų skaičius skaitomas per `docker exec loki`.
 
 ```bash
 # Be endpoint'ų
@@ -125,10 +156,10 @@ ir ar sistema telpa į <2 GB RAM tikslą.
 |--------|-----------|
 | `windows/provision.ps1` | Paketas iš `-CertDir` -> `onboarding/windows/install.ps1` (Sysmon, auditpol, Script Block Logging, Alloy mTLS) + Atomic Red Team |
 | `../onboarding/windows/config.alloy` | Alloy agentas: Security/Sysmon/PowerShell -> gateway :3500 |
-| `windows/run-atomics.ps1` | ATT&CK technikos + Attire ground truth |
+| `windows/run-atomics.ps1` | ATT&CK technikos po vieną testą + ground truth, Defender aptikimai, `-PlanOnly` planas |
 | `windows/benign.ps1` | Gerybinė Windows veikla (FPR) |
 | `linux/provision.sh` | sshd + `onboarding/linux/setup.sh` (rsyslog TLS 6514 + auditd) taikinyje |
 | `linux/benign.sh` | Gerybinė Linux veikla (FPR) |
 | `kali/attacks.sh` | hydra/nmap atakos + ground truth |
-| `collect_ground_truth.py` | Sujungia ground truth failus |
+| `collect_ground_truth.py` | Sujungia ground truth failus, priskiria Defender aptikimus testams |
 | `export_run.py` | Gyvo lango eksportas -> loki-eval (atkartojamas scoringas) |

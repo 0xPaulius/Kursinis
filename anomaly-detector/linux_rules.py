@@ -20,11 +20,10 @@ from __future__ import annotations
 import datetime
 import re
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
-from typing import Optional
+from dataclasses import dataclass
 
 import attack_catalog
-from common import SAMPLE_LINE_LIMIT, Alert, LokiClient, Selectors, utcnow
+from common import Alert, LokiClient, Selectors, utcnow
 
 # Nekabutinė reikšmė baigiasi ties tarpu arba viengube kabute: kitaip msg='...' apgaubtas
 # paskutinis laukas būtų res=failed', o pirmasis (op=...) susilietų su msg.
@@ -60,14 +59,14 @@ def _unquote(value: str) -> str:
     return value
 
 
-def parse_audit(line: str, host: str = "unknown") -> Optional[AuditEvent]:
+def parse_audit(line: str, host: str = "unknown") -> AuditEvent | None:
     """auditd key=value eilutė -> AuditEvent (arba None, jei nėra `type=`)."""
     pairs = {k: _unquote(v) for k, v in _KV_RE.findall(line)}
     etype = pairs.get("type")
     if not etype:
         return None
     # EXECVE: a0, a1, ... -> viena komanda
-    args = [pairs[f"a{i}"] for i in range(0, 64) if f"a{i}" in pairs]
+    args = [pairs[f"a{i}"] for i in range(64) if f"a{i}" in pairs]
     command = " ".join(args)
     return AuditEvent(type=etype, fields=pairs, command=command, host=host, raw=line)
 
@@ -75,7 +74,7 @@ def parse_audit(line: str, host: str = "unknown") -> Optional[AuditEvent]:
 class LinuxEndpointRuleDetector:
     """Taisyklėmis pagrįstas aptikimas Linux auditd įrašams (job="linux_endpoint" arba "syslog")."""
 
-    def __init__(self, loki: LokiClient, selectors: Optional[Selectors] = None):
+    def __init__(self, loki: LokiClient, selectors: Selectors | None = None):
         self.loki = loki
         self.sel = selectors or Selectors()
 
@@ -87,7 +86,7 @@ class LinuxEndpointRuleDetector:
             attack_techniques=attack_catalog.techniques_for(alert_type),
         )
 
-    def check(self, window_minutes: int = 5, now: Optional[datetime.datetime] = None) -> list[Alert]:
+    def check(self, window_minutes: int = 5, now: datetime.datetime | None = None) -> list[Alert]:
         now = now or utcnow()
         start = now - datetime.timedelta(minutes=window_minutes)
         entries = self.loki.query_range(f"{self.sel.linux_audit} {_RULE_TYPES_FILTER}",

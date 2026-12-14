@@ -7,12 +7,15 @@ export const state = {
   health:       { overall: "unknown", services: [] },
   current:      null,
   history:      [],
-  alerts:       [],
+  alerts:       [],      // 20 naujausių — lentelėms ir kortelėms
+  windowAlerts: [],      // iki 100 naujausių — paskutinės valandos langui (grėsmės, žemėlapis)
   allAlerts:    [],      // visa istorija — užkraunama paspaudus „Žiūrėti viską"
   showAllAlerts:false,   // ar chronologijoje rodome visą istoriją
-  rawLogs:      [],      // žali log įrašai iš Loki („Visi logai" rodinys)
+  rawLogs:      [],      // raw log įrašai iš Loki („Visi logai" rodinys)
   logsHost:     "",      // pasirinktas įrenginys logų rodiniui
+  attackCoverage: null,  // /api/attack/coverage atsakymas (ATT&CK puslapis)
   devices:      [],
+  showOfflineDevices: false, // Įrenginių skiltis rodo tik aktyvius, nebent pažymėta
   collector:    null,
   trafficChart: null,
   pulseChart:   null,

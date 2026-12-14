@@ -16,8 +16,8 @@ import time
 from pathlib import Path
 
 import common
-from detector import Engine
 from common import LokiClient, Selectors
+from detector import Engine
 
 
 def git_sha() -> str:
@@ -28,7 +28,7 @@ def git_sha() -> str:
                                       stderr=subprocess.DEVNULL).strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
-    dirty = subprocess.run(["git", "diff", "--quiet", "HEAD"],
+    dirty = subprocess.run(["git", "diff", "--quiet", "HEAD"], check=False,
                            stderr=subprocess.DEVNULL).returncode == 1
     return f"{sha}-dirty" if dirty else sha
 

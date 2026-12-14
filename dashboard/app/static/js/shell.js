@@ -2,7 +2,7 @@
 
 import { el, setText } from "./dom.js";
 import { state } from "./state.js";
-import { alertTitle, t } from "./i18n.js";
+import { alertTitle, serverText, serviceLabel, t } from "./i18n.js";
 import { applyTheme } from "./charts.js";
 
 const PAGES = ["dashboard", "anomalies", "devices", "attack", "messages"];
@@ -111,6 +111,7 @@ export function setNavCount(n) {
   const badge = el("nav-anomalies-count");
   if (!badge) return;
   badge.textContent = n > 0 ? String(n) : "";
+  badge.title = n > 0 ? t("threats_hint") : "";
   badge.classList.toggle("hidden", !(n > 0));
 }
 
@@ -160,9 +161,12 @@ export function renderHealth() {
   dot.className = "app-dot";
   dot.style.background = HEALTH_COLOR[overall] || HEALTH_COLOR.unknown;
   const label = document.createElement("span");
-  label.textContent = t("badge_" + overall) || t("badge_unknown");
+  // Tai log kanalo būklė, ne saugumo įvertinimas (todėl „Sistema veikia", o ne „Saugi").
+  const level = ["ok", "warning", "critical"].includes(overall) ? overall : "unknown";
+  label.textContent = t("health_" + level);
   badgeEl.append(dot, label);
-  badgeEl.title = (services || []).map(s => `${s.label}: ${s.message}`).join("\n");
+  badgeEl.title = [t("health_title"),
+                   ...(services || []).map(s => `${serviceLabel(s)}: ${serverText(s.message)}`)].join("\n");
 }
 
 function alertMatchesQuery(a, q) {
@@ -186,6 +190,19 @@ export function filteredAlerts() {
   const src = activeAlerts();
   const q = state.search;
   return q ? src.filter(a => alertMatchesQuery(a, q)) : src;
+}
+
+// Įrenginių skiltis: tik aktyvūs (logai per 5 min), nebent pažymėta „Rodyti neaktyvius". Tvarka pastovi —
+// šis serveris, realūs, demonstraciniai, toliau pagal vardą — kad mazgai ir eilutės nešokinėtų keičiantis
+// gyvam logų skaičiui (serveris rikiuoja pagal jį).
+const DEVICE_SOURCE_ORDER = { self: 0, discovered: 1, registered: 2 };
+
+export function visibleDevices(list = state.devices) {
+  const shown = state.showOfflineDevices ? list : list.filter(d => d.online);
+  const rank = d => DEVICE_SOURCE_ORDER[d.source] ?? 3;
+  return [...shown].sort((a, b) => rank(a) - rank(b)
+    || String(a.name || "").localeCompare(String(b.name || ""), state.lang)
+    || String(a.hostname || "").localeCompare(String(b.hostname || "")));
 }
 
 export function filteredDevices() {
@@ -224,7 +241,7 @@ export function updateSearchUI() {
 
   let count = 0;
   if (state.page === "anomalies") count = filteredAlerts().length;
-  else if (state.page === "devices") count = filteredDevices().length;
+  else if (state.page === "devices") count = visibleDevices(filteredDevices()).length;
   else count = filteredAlerts().length;
 
   countEl.textContent = state.lang === "lt"

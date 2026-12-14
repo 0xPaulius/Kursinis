@@ -45,7 +45,8 @@ _SSHD = {"sshd", "sshd-session", "sshd-auth"}
 _SYSLOG_RE = re.compile(r"^\S+\s+\S+\s+\w+\.\w+\s+(?P<program>[^\[]+)\[\d*\]:\s(?P<message>.*)$", re.DOTALL)
 _EXECVE_ARG_RE = re.compile(r'\ba\d+=("[^"]*"|[0-9A-Fa-f]+)')
 # XML tekste „<" visada užkoduotas (&lt;), tad reikšmė baigiasi ties pirmu „<" — tiesinis reiškinys.
-_DATA_RE = re.compile(r'<Data Name="([^"]+)">([^<]*)</Data>')
+# Alloy v1.20.1 rašo <Data Name='K'> (viengubos kabutės), kiti šaltiniai — dvigubas; abu priimami.
+_DATA_RE = re.compile(r"""<Data Name=["']([^"'<>]+)["']>([^<]*)</Data>""")
 _USERDATA_RE = re.compile(r"<(\w+)>([^<]*)</\1>")
 _LOGON_TYPES = {"2": "interactive", "7": "unlock", "10": "remote", "11": "cached"}
 
@@ -154,7 +155,7 @@ def _classify_syslog(line: str) -> Found | None:
 
 
 def _win_fields(obj: dict) -> dict[str, str]:
-    """<Data Name="K">V</Data> (EventData) ir <K>V</K> (UserData, pvz. 1102) -> laukai."""
+    """<Data Name="K">V</Data> arba Name='K' (EventData) ir <K>V</K> (UserData, pvz. 1102) -> laukai."""
     fields = dict(_DATA_RE.findall(str(obj.get("event_data") or "")))
     fields.update(_USERDATA_RE.findall(str(obj.get("user_data") or "")))
     return fields

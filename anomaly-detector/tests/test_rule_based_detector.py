@@ -3,7 +3,7 @@ Taisyklėmis pagrįsto detektoriaus testai.
 """
 from __future__ import annotations
 
-from detector import RuleBasedDetector, SSH_BRUTE_THRESHOLD
+from detector import SSH_BRUTE_THRESHOLD, RuleBasedDetector
 
 
 class FakeLokiClient:

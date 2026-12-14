@@ -126,6 +126,8 @@ body { font: 13px/1.4 "Inter", system-ui, sans-serif; -webkit-font-smoothing: an
 .stat-v small { font-size: 14px; font-weight: 500; color: var(--text-muted); letter-spacing: 0; }
 .stat-spark { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 44px; }
 .stat-threat { background: var(--threat-bg); border-color: transparent; }
+.stat-threat-warn .stat-v, .stat-threat-warn .panel-h small { color: var(--warn); }
+#threat-panel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stat-threat .panel-h, .stat-threat .panel-h small, .stat-threat .stat-v, .stat-threat .stat-v small { color: #fff; }
 
 .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }

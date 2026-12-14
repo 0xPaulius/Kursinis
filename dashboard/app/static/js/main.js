@@ -7,9 +7,11 @@ import { applyLabels, t } from "./i18n.js";
 import { initNavigation, initShortcuts, initTheme, navigate, refreshFrameLabels, renderHealth, setLive, setNavCount,
          showBanner, updateSearchUI } from "./shell.js";
 import { initAlertDialog } from "./alert-dialog.js";
+import { recentThreats } from "./alert-window.js";
+import { trailingThrottle } from "./throttle.js";
 import { init as initAnomalies, populateLogsHostSelect, renderAnomaliesPage, renderPulseChart, renderRawLogs } from "./pages/anomalies.js";
 import { renderAttackCoverage } from "./pages/attack.js";
-import { closeAttackMenu, enterDevicesPage, init as initDevices, renderDevicesPage } from "./pages/devices.js";
+import { enterDevicesPage, init as initDevices, renderDevicesPage } from "./pages/devices.js";
 import { init as initDeviceDetail, loadDeviceDetail, maybeRefreshDeviceDetail } from "./pages/device-detail.js";
 import { init as initNotifications, load as loadNotificationSettings } from "./pages/notifications.js";
 import { closeRangeMenu, init as initOverview, populateTrafficDeviceSelect, renderAlertPanels, renderMetrics, renderRangeMenu,
@@ -65,9 +67,13 @@ async function retryAll() {
 }
 
 function applyAlerts(data) {
-  state.alerts = data.alerts || [];
+  // Paskutinės valandos langas — iš visų gautų (iki 100), lentelės ir kortelės — 20 naujausių.
+  state.windowAlerts = data.alerts || [];
+  state.alerts = state.windowAlerts.slice(0, RECENT_TABLE_SIZE);
   renderAlertPanels();
-  setNavCount(state.alerts.filter(a => a.severity === "critical" || a.severity === "high").length);
+  setNavCount(recentThreats(state.windowAlerts).length);
+  if (state.page === "devices") renderDevicesPage();   // žemėlapio ir įrenginio spalva — pagal naujus įspėjimus
+  if (state.page === "attack") attackCoverageRefresh.request();
   if (state.page === "anomalies") {
     // Išplėstame rodinyje atnaujiname ir visą istoriją, kad sąrašas liktų gyvas.
     if (state.showAllAlerts) loadAllAlerts().then(() => renderAnomaliesPage());
@@ -75,9 +81,19 @@ function applyAlerts(data) {
   }
 }
 
+const ALERT_WINDOW_REFRESH_MS = 30 * 1000;
+const ALERT_WINDOW_SIZE = 100;   // kaip serverio SSE (routers/stream.py ALERT_WINDOW_LIMIT)
+const RECENT_TABLE_SIZE = 20;
+
+function refreshAlertWindows() {
+  renderAlertPanels();
+  setNavCount(recentThreats(state.windowAlerts).length);
+  if (state.page === "devices" && !state.deviceKey) renderDevicesPage();
+}
+
 async function loadAlerts() {
   try {
-    applyAlerts(await fetchJSON("/api/alerts/recent?limit=20"));
+    applyAlerts(await fetchJSON(`/api/alerts/recent?limit=${ALERT_WINDOW_SIZE}`));
   } catch (e) {
     loadFailed("Alerts:", e);
   }
@@ -93,15 +109,28 @@ async function loadAllAlerts() {
   }
 }
 
+let attackCoverageSeq = 0;   // rodomas tik naujausios užklausos atsakymas
+
 async function loadAttackCoverage() {
+  const seq = ++attackCoverageSeq;
   try {
-    state.attackCoverage = await fetchJSON("/api/attack/coverage");
+    const data = await fetchJSON("/api/attack/coverage");
+    if (seq !== attackCoverageSeq) return;
+    state.attackCoverage = data;
   } catch (e) {
-    loadFailed("ATT&CK:", e);
-    state.attackCoverage = null;
+    if (seq !== attackCoverageSeq) return;
+    loadFailed("ATT&CK:", e);   // paskutiniai gauti duomenys lieka rodomi
   }
   renderAttackCoverage();
 }
+
+// Aprėptis keičiasi tik atėjus naujiems įspėjimams. SSE „alerts" siunčiamas tik jiems pasikeitus,
+// todėl lango viduje gautas įvykis ne atmetamas, o atidedamas iki lango pabaigos: naujas aptikimas
+// matomas per ≤ 5 s (SSE pulsas) + 10 s.
+const ATTACK_REFRESH_MS = 10 * 1000;
+const attackCoverageRefresh = trailingThrottle(() => {
+  if (state.page === "attack") loadAttackCoverage();
+}, ATTACK_REFRESH_MS);
 
 function applyDevices(data) {
   state.devices = data.devices || [];
@@ -110,7 +139,7 @@ function applyDevices(data) {
   populateTrafficDeviceSelect();
   populateLogsHostSelect();
   renderTrafficDeviceStats();
-  if (state.page === "devices") { renderDevicesPage(); maybeRefreshDeviceDetail(); }
+  if (state.page === "devices") { renderDevicesPage(); maybeRefreshDeviceDetail(); if (state.search) updateSearchUI(); }
 }
 
 async function loadDevices() {
@@ -196,10 +225,6 @@ function applyI18n() {
   setText("th-actions",             t("th_actions"));
   setText("devices-add-btn-label",  t("dev_add_btn"));
   setText("devices-connect-btn-label", t("dev_connect_btn"));
-  setText("attack-btn-label",       t("dev_attack_btn"));
-  setText("attack-ssh-label",       t("dev_attack_ssh"));
-  setText("attack-firewall-label",  t("dev_attack_firewall"));
-  setText("devices-demo-btn-label", t("dev_mltest_btn"));
   setText("device-modal-title",     t("dev_modal_title"));
   setText("dev-name-label",         t("dev_name_field"));
   setText("dev-ip-label",           t("dev_ip_field"));
@@ -260,7 +285,7 @@ function maybeRefreshHistory() {
 function enterPage(page) {
   if (page === "anomalies") { renderAnomaliesPage(); loadRawLogs(); }
   if (page === "devices")   enterDevicesPage();
-  if (page === "attack")    loadAttackCoverage();
+  if (page === "attack")    attackCoverageRefresh.run();
   if (page === "messages")  loadNotificationSettings();
 }
 
@@ -338,12 +363,6 @@ async function init() {
         btn && !btn.contains(ev.target) && !menu.contains(ev.target)) {
       closeRangeMenu();
     }
-    const aBtn = el("attack-btn");
-    const aMenu = el("attack-menu");
-    if (aMenu && !aMenu.classList.contains("hidden") &&
-        aBtn && !aBtn.contains(ev.target) && !aMenu.contains(ev.target)) {
-      closeAttackMenu();
-    }
   });
 
   await Promise.allSettled([
@@ -357,6 +376,8 @@ async function init() {
   // Gyvi atnaujinimai per SSE — serveris pushina pokyčius viena jungtimi
   // (vietoj periodinio pollinimo).
   connectStream();
+  // Valandos langas „sensta" ir be naujų įvykių: plytelė, meniu skaičius ir žemėlapis perskaičiuojami.
+  setInterval(refreshAlertWindows, ALERT_WINDOW_REFRESH_MS);
 
   // Grįžus į matomą tabą — atnaujiname grafiką ir, jei reikia, atkuriame srautą.
   document.addEventListener("visibilitychange", () => {

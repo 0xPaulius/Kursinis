@@ -1,0 +1,46 @@
+﻿# RQ2: iš anksto (prieš vertinamą paleidimą) nuspręsti netaikytini Atomic Red Team testai
+# lab VM aplinkoje: Windows 10 Enterprise LTSC, darbo grupė (be AD), Kali/Linux VM išjungtos,
+# be Microsoft Office/OneDrive. Atomics: redcanaryco/atomic-red-team master, parsiųsta 2026-11-02.
+#
+# Kriterijus: aplinka neleidžia atlikti testo pažymėtos technikos veiksmo, o testo
+# prerekvizitų patikra (-CheckPrereqs) to neaptinka. Testai, kurių prerekvizitus galima
+# įdiegti (Python, Sqlcmd, PSRemoting...), paliekami: juos klasifikuoja -CheckPrereqs.
+# Testai, kurių AD dalis nepavyksta, bet technikos veiksmas įvyksta (T1059.001 #2/#3
+# BloodHound: PowerShell atsisiuntimo kodas vykdomas), paliekami.
+#
+# Formatas (run-atomics.ps1 -ExcludeFile): <test GUID>  # technika #nr: pavadinimas - priežastis
+
+# --- Reikia Active Directory domeno (VM - darbo grupės kompiuteris, domeno valdiklio nėra)
+c2969434-672b-4ec8-8df0-bbb91f40e250  # T1110.001 #2: Brute Force Credentials of single Active Directory domain user via LDAP against domain controller (NTLM or Kerberos) - reikia AD domeno valdiklio (LDAP NTLM/Kerberos)
+59dbeb1a-79a7-4c2a-baf4-46d0f4c761c4  # T1110.001 #4: Password Brute User using Kerbrute Tool - reikia AD domeno ir KDC (Kerbrute)
+a55a22e9-a3d3-42ce-bd48-2653adb8f7a9  # T1098 #2: Domain Account and Group Manipulate - reikia AD domeno (ActiveDirectory modulis, Domain Admins grupė)
+d5b886d9-d1c7-4b6e-a7b0-460041bf2823  # T1098 #9: Password Change on Directory Service Restore Mode (DSRM) Account - DSRM paskyra yra tik domeno valdiklyje (ntdsutil)
+fc5f9414-bd67-4f5f-a08e-e5381e29cbd1  # T1098 #10: Domain Password Policy Check: Short Password - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio
+68190529-069b-4ffc-a942-919704158065  # T1098 #11: Domain Password Policy Check: No Number in Password - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio
+7d984ef2-2db2-4cec-b090-e637e1698f61  # T1098 #12: Domain Password Policy Check: No Special Character in Password - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio
+b299c120-44a7-4d68-b8e2-8ba5a28511ec  # T1098 #13: Domain Password Policy Check: No Uppercase Character in Password - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio
+945da11e-977e-4dab-85d2-f394d03c5887  # T1098 #14: Domain Password Policy Check: No Lowercase Character in Password - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio
+784d1349-5a26-4d20-af5e-d6af53bae460  # T1098 #15: Domain Password Policy Check: Only Two Character Classes - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio
+81959d03-c51f-49a1-bb24-23f1ec885578  # T1098 #16: Domain Password Policy Check: Common Password Use - domeno slaptažodžių politikos patikra: reikia domeno paskyros ir interaktyviai išsaugoto slaptažodžio
+6a5b2a50-d037-4879-bf01-43d4d6cbf73f  # T1059.001 #21: SOAPHound - Dump BloodHound Data - SOAPHound: reikia domeno valdiklio (numatytas DC 10.0.1.14) ir domeno paskyros
+4099086c-1470-4223-8085-8186e1ed5948  # T1059.001 #22: SOAPHound - Build Cache - SOAPHound: reikia domeno valdiklio (numatytas DC 10.0.1.14) ir domeno paskyros
+29857f27-a36f-4f7e-8084-4557cd6207ca  # T1033 #3: Find computers where user has session - Stealth mode (PowerView) - PowerView Invoke-UserHunter ieško sesijų domeno kompiuteriuose - be domeno technikos veiksmas neatliekamas
+2e5eac3e-327b-4a88-a0c0-c4057039a8dd  # T1053.005 #3: Scheduled task Remote - reikia domeno paskyros (numatyta DOMAIN\user) užduočiai nuotoliniame taikinyje
+
+# --- Taikinys - lab nesantis nuotolinis host'as
+ed6c2c87-bba6-4a28-ac6e-c8af3d6c2ab5  # T1110.001 #8: ESXi - Brute Force Until Account Lockout - taikinys ESXi host'as atomic.local (plink SSH)
+9762ac6e-aa60-4449-a2f0-cbbd0e1fd22c  # T1087.001 #11: ESXi - Local Account Discovery via ESXCLI - taikinys ESXi host'as atomic.local (plink SSH)
+c82b1e60-c549-406f-9b00-0a8ae31c9cfe  # T1105 #33: Remote File Copy using PSCP - kopijuoja į SSH paskyrą atomic@127.0.0.1, kurios VM nėra
+2a4b0d29-e5dd-4b66-b729-07423ba1cd9d  # T1105 #34: Windows push file using scp.exe - taikinys adversary-host (SSH/SFTP serveris), lab jo nėra
+401667dc-05a6-4da0-a2a7-acfe4819559c  # T1105 #35: Windows pull file using scp.exe - taikinys adversary-host (SSH/SFTP serveris), lab jo nėra
+205e676e-0401-4bae-83a5-94b8c5daeb22  # T1105 #36: Windows push file using sftp.exe - taikinys adversary-host (SSH/SFTP serveris), lab jo nėra
+3d25f1f2-55cb-4a41-a523-d17ad4cfba19  # T1105 #37: Windows pull file using sftp.exe - taikinys adversary-host (SSH/SFTP serveris), lab jo nėra
+
+# --- Reikia VM neįdiegtos programos, kurios prerekvizitai neįdiegia
+ecd3fa21-7792-41a2-8726-2c5c673414d3  # T1053.005 #5: Task Scheduler via VBA - reikia Microsoft Word (neįdiegtas)
+1b682d84-f075-4f93-9a89-8a8de19ffd6e  # T1070.001 #3: Clear Event Logs via VBA - reikia Microsoft Word (neįdiegtas)
+3dd6a6cf-9c78-462c-bd75-e9b54fc8925b  # T1105 #38: Download a file with OneDrive Standalone Updater - reikia OneDrive (Windows 10 LTSC jo neturi)
+
+# --- Rankinis (manual) testas - Invoke-AtomicTest jo nevykdo
+cc50fa2a-a4be-42af-a88f-e347ba0bf4d7  # T1059.001 #9: Powershell Invoke-DownloadCradle - manual executor - Invoke-AtomicTest nevykdo
+dea6c349-f1c6-44f3-87a1-1ed33a59a607  # T1003.001 #5: Dump LSASS.exe Memory using Windows Task Manager - manual executor (Task Manager GUI) - Invoke-AtomicTest nevykdo

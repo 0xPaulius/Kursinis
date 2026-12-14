@@ -31,6 +31,8 @@ router = APIRouter(tags=["stream"])
 # Bazinis pulso intervalas sekundėmis (kiek dažnai serveris tikrina pokyčius).
 STREAM_INTERVAL = float(os.getenv("STREAM_INTERVAL", "5"))
 
+ALERT_WINDOW_LIMIT = 100   # kaip GET /api/alerts/recent?limit=100 (main.js)
+
 
 def _sse(event: str, payload: dict, last: dict[str, str]) -> str:
     """Suformuoja SSE įvykį TIK jei duomenys pasikeitė nuo paskutinio karto."""
@@ -83,7 +85,10 @@ async def stream(request: Request, token: str = Query(...)) -> StreamingResponse
 
                 # Įspėjimai (AlertReader mtime-kešuotas — pigu).
                 try:
-                    alerts = (await get_alerts_recent(app_state.alert_reader)).model_dump(mode="json")
+                    # 100, ne 20: klientas paskutinės valandos langą (grėsmės, žemėlapis) skaičiuoja iš
+                    # visų jų, o lentelės rodo 20 naujausių.
+                    alerts = (await get_alerts_recent(app_state.alert_reader, limit=ALERT_WINDOW_LIMIT)
+                              ).model_dump(mode="json")
                     chunk = _sse("alerts", alerts, last)
                     if chunk:
                         yield chunk

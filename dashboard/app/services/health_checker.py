@@ -10,7 +10,6 @@ import logging
 import os
 import time
 
-
 from app.log_selectors import LOG_JOBS, logs_selector
 from app.models.schemas import HealthStatus, ServiceHealth
 from app.services.loki_client import AsyncLokiClient

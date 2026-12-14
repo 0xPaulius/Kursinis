@@ -2,7 +2,7 @@
 
 import { el } from "../dom.js";
 import { apiSend, fetchJSON } from "../api.js";
-import { t } from "../i18n.js";
+import { serverText, t } from "../i18n.js";
 
 function setNotifyStatus(msg, kind) {
   const s = el("notify-status");
@@ -42,7 +42,7 @@ async function saveNotificationSettings() {
     await apiSend("/api/notifications/settings", "PUT", notifyPayload());
     setNotifyStatus(t("notify_saved"), "ok");
   } catch (e) {
-    setNotifyStatus(e.message || t("notify_save_error"), "error");
+    setNotifyStatus(serverText(e.message) || t("notify_save_error"), "error");
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -53,10 +53,10 @@ async function testNotification() {
   if (btn) btn.disabled = true;
   setNotifyStatus(t("notify_test_running"));
   try {
-    const res = await apiSend("/api/notifications/test", "POST", notifyPayload());
-    setNotifyStatus(res.detail || t("notify_test_sent"), "ok");
+    await apiSend("/api/notifications/test", "POST", notifyPayload());
+    setNotifyStatus(t("notify_test_sent"), "ok");   // savas tekstas: serverio „detail" tik lietuviškas
   } catch (e) {
-    setNotifyStatus(e.message || t("notify_test_error"), "error");
+    setNotifyStatus(serverText(e.message) || t("notify_test_error"), "error");
   } finally {
     if (btn) btn.disabled = false;
   }

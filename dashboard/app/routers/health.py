@@ -7,9 +7,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
+from app.dependencies import get_health_checker, require_auth
 from app.models.schemas import HealthStatus
 from app.services.health_checker import HealthChecker
-from app.dependencies import get_health_checker, require_auth
 
 router = APIRouter(prefix="/api/health", tags=["health"], dependencies=[Depends(require_auth)])
 

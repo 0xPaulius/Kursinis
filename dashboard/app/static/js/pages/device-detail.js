@@ -8,6 +8,7 @@ import { durationFmt, fullTime, loadFmt, LOG_SEV_COLOR, numFmt, pctFmt, relTime,
 import { navigate, setCrumb } from "../shell.js";
 import { sparkline, token } from "../charts.js";
 import { openAlertInfo, sevBadge } from "../alert-dialog.js";
+import { isRecent, recentAlertsForDevice } from "../alert-window.js";
 import { deviceKey, osLabel, sourceLabel } from "./device-meta.js";
 
 // main.js funkcijos (klaidų juosta); puslapiai main.js neimportuoja.
@@ -144,7 +145,9 @@ export function renderDeviceDetail() {
 function renderHeader(d, detail) {
   setText("dd-name", d ? d.name : "—");
   const dot = el("dd-dot");
-  if (dot) dot.className = "app-dot" + (d && d.alert_count > 0 ? " bg-crit" : d && d.online ? " bg-ok" : "");
+  const recent = Boolean(d) && (recentAlertsForDevice(state.windowAlerts, d).length > 0
+    || ((detail && detail.alerts) || []).some(a => isRecent(a)));
+  if (dot) dot.className = "app-dot" + (recent ? " bg-crit" : d && d.online ? " bg-ok" : "");
   // Versija (pvz. „Ubuntu Server 22.04 LTS") jau pasako OS; be jos — OS pavadinimas.
   setText("dd-meta", d ? [d.os_version || osLabel(d), d.ip].filter(Boolean).join(" · ") : "");
   const status = detail && detail.status;

@@ -77,10 +77,11 @@ docker compose --profile anomaly up -d
 ./seed_demo.sh   # įkelia demo alertus į dashboard'ą
 ```
 
-Įrenginių skiltyje „Paleisti ataką" mygtukas atveria meniu su konkrečiomis atakomis
-(SSH slaptažodžių ataka, ugniasienės / prievadų skenavimas), o „Testuoti ML detektorių"
-paleidžia pilną daugiapakopį scenarijų. Sugeneruotą kenkėjišką srautą aptinka
-anomaly-detector ir per ~60 s parodo anomalijas „Anomalijų" skiltyje.
+Dashboard'e atakų mygtukų nėra. Tikros atakos leidžiamos iš Kali VM
+(`lab/kali/attacks.sh`), o sintetinės — komanda `./demo.sh attack ssh|fw|full`
+(SSH slaptažodžių ataka, ugniasienės / prievadų skenavimas arba pilnas daugiapakopis
+scenarijus; reikia bent vieno registruoto įrenginio). Kenkėjišką srautą aptinka
+anomaly-detector ir per ~10–15 s parodo anomalijas „Anomalijų" skiltyje.
 
 ### 3a. Realus biuras (gamybinis režimas)
 
@@ -116,7 +117,10 @@ docker compose --profile eval run --rm evaluator run   --dataset otrf-windows --
 docker compose --profile eval run --rm evaluator score --dataset otrf-windows --run-id rules
 ```
 
-Rezultatai (precision/recall/F1/FPR, ATT&CK aprėptis, LaTeX lentelės) — `eval-results/`.
+Rezultatai (precision/recall/F1/FPR, ATT&CK aprėptis, LaTeX lentelės) saugomi `eval-results/`.
+Laboratorinių bandymų metodika aprašyta [stendo dokumentacijoje](lab/README.md).
+Duomenų rinkiniai (`datasets/`), rezultatai (`eval-results/`), baigiamojo darbo šaltiniai
+(`LaTex/`) ir pagalbiniai scenarijai (`scripts/`) laikomi vietoje ir į „Git“ neįtraukiami.
 
 ### 4. Tikrinimas
 
@@ -268,19 +272,34 @@ Papildoma žiniatinklio sąsaja šalia Grafana, pasiekiama per `http://localhost
 
 - **Technologijos**: FastAPI + Uvicorn (backend), JS moduliai be surinkimo žingsnio + Tailwind CSS + Chart.js (frontend)
 - **Išvaizda**: Grafana stiliaus skydeliai; tamsi tema pagal nutylėjimą, šviesią galima įjungti viršutinėje juostoje (pasirinkimas įsimenamas naršyklėje)
-- **Kalba**: Lietuvių / Anglų (perjungiama UI)
+- **Kalba**: lietuvių arba anglų, pasirenkama prisijungimo puslapyje ir valdymo skydelyje
 - **Prisijungimas**: admin / `$DASHBOARD_ADMIN_PASSWORD` (pirmas admin sukuriamas paleidus)
 - **Autentifikacija**: scrypt slaptažodžių maišos (`/state/users.json`), HMAC parašu pasirašyti galiojantys tokenai, rolės admin/viewer, bandymų ribojimas; vartotojų valdymas — `python -m app.manage_users`
-- **Funkcijos**: logų srauto stebėjimas, anomalijų peržiūra, įrenginių sąrašas ir žemėlapis, MITRE ATT&CK aprėpties skiltis, demonstracinės atakos, webhook pranešimai, paieška, sistemos būklė
+- **Funkcijos**: žurnalų srauto stebėjimas, anomalijų peržiūra, įrenginių sąrašas ir žemėlapis, MITRE ATT&CK aprėptis, webhook pranešimai, paieška, sistemos būklė
 - **Gyvi atnaujinimai**: Server-Sent Events (`/api/stream`) — pultas atsinaujina realiu laiku be perkrovimo
 - **Atnaujinus iš senesnės versijos**: naršyklėje, kurioje buvo atidarytas senasis pultas, vieną kartą paspauskite Ctrl+Shift+R; vėlesni atnaujinimai įkeliami savaime
 
 ## Testavimas
 
+Testai vykdomi vietoje su Python 3.12. Kiekvienai paslaugai sukurkite atskirą
+virtualią aplinką naudodami `uv`. Naršyklės logikos testams reikia ir Node.js.
+Jei jo nėra, `pytest` šiuos testus praleidžia.
+
+Pirmą kartą projekto šakniniame kataloge paruoškite aplinkas.
+
 ```bash
-# Anomaly detector testai (rule, statistical, ML feature extraction)
-docker compose run --rm anomaly-detector pytest tests/ -v
+(cd anomaly-detector && uv venv --python 3.12 && uv pip install -r requirements-eval.txt)
+(cd dashboard && uv venv --python 3.12 && uv pip install -r requirements.txt pytest)
 ```
+
+Testus paleiskite iš to paties katalogo.
+
+```bash
+(cd anomaly-detector && .venv/bin/python -m pytest tests/ -q)
+(cd dashboard && .venv/bin/python -m pytest tests/ -q)
+```
+
+Python kodo stilių ir importus patikrinkite komanda `uvx ruff check anomaly-detector dashboard lab tools`.
 
 ## Failų struktūra
 
@@ -308,6 +327,7 @@ docker compose run --rm anomaly-detector pytest tests/ -v
 │   ├── evaluation/                  # offline vertinimas (fetch/ingest/run/score/report)
 │   └── tests/                       # rule/stat/ML/engine/windows/linux/eval testai
 ├── dashboard/
+│   ├── tests/                       # API, autentifikacijos, įrenginių ir sąsajos testai
 │   └── app/
 │       ├── main.py, dependencies.py # FastAPI + DI (require_auth / require_admin)
 │       ├── manage_users.py          # Vartotojų CLI

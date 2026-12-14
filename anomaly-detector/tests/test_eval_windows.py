@@ -9,6 +9,7 @@ import zipfile
 
 from evaluation import metrics
 from evaluation.adapters import windows
+from tests.fake_loki import FakeLoki
 from windows_rules import parse_event
 
 T0 = datetime.datetime(2022, 1, 24, 4, 0, tzinfo=datetime.timezone.utc)
@@ -122,11 +123,7 @@ def test_otrf_line_detected_by_windows_rules(tmp_path):
     path.write_text("\n".join(json.dumps(r) for r in recs))
     ds = windows.load("otrf", path)
 
-    class FakeLoki:
-        def query_range(self, q, start=None, end=None, limit=5000):
-            return [{"timestamp": "0", "line": e.message, "labels": {}} for e in ds.events]
-
-    alerts = WindowsRuleDetector(FakeLoki()).check(now=T0)
+    alerts = WindowsRuleDetector(FakeLoki([e.message for e in ds.events])).check(now=T0)
     assert any(a.alert_type == "win_discovery_burst" for a in alerts)
 
 
@@ -161,6 +158,8 @@ def test_technique_recall_credits_only_alerts_mapped_to_the_technique():
         ticks.append({"t": (T0 + datetime.timedelta(minutes=m)).isoformat(), "raw": raw, "new": raw})
     tr = metrics.technique_recall([interval("T1110.003", 0), interval("T1059.001", 30)], ticks, 300)
     rows = {r["technique"]: r for r in tr["techniques"]}
-    assert rows["T1110.003"]["detected_mapped"] == 1 and rows["T1110.003"]["has_rule"]
+    # T1110 (tėvinė) alertas T1110.003 intervalui — tik dalinis atitikimas, ne pataikymas.
+    assert rows["T1110.003"]["detected_mapped"] == 0 and rows["T1110.003"]["has_rule"]
+    assert rows["T1110.003"]["detected_partial"] == 1
     assert rows["T1059.001"]["detected"] and rows["T1059.001"]["detected_mapped"] == 0
-    assert tr["detected_mapped"] == 1
+    assert tr["detected_mapped"] == 0

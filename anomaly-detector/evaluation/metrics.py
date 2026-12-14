@@ -6,7 +6,8 @@ Vienetas — detektoriaus ciklas (tick) laiko momentu t. Tick'as yra teigiamas
 prognozė teigiama, jei tame cikle sluoksnis iškėlė bent vieną alertą (prieš cooldown).
 
 Kadangi gretimi tick'ai koreliuoti (persidengiantys langai), pasikliautinieji
-intervalai skaičiuojami blokiniu bootstrap (blokas = 1 val.). ML sluoksnis veikia tik
+intervalai skaičiuojami blokiniu bootstrap (blokas = 1 val., tick'ais pagal replay'aus
+žingsnį — `tick_block`). ML sluoksnis veikia tik
 kas N-tą ciklą, todėl sluoksniai lyginami nepersidengiančiuose `window` dydžio languose
 (`layers_windowed` ir McNemar; langas teigiamas, jei teigiamas bent vienas jo tick'as).
 """
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import bisect
 import datetime
+import ipaddress
 import json
 from pathlib import Path
 
@@ -78,6 +80,15 @@ def confusion(pred: np.ndarray, truth: np.ndarray) -> dict:
             "recall": recall, "f1": f1, "fpr": fpr}
 
 
+def tick_block(ticks: list[dict], seconds: float = 3600) -> int:
+    """Bootstrap bloko ilgis tick'ais: `seconds` / mediana tarp gretimų tick'ų (runner --step)."""
+    if len(ticks) < 2:
+        return 1
+    times = np.array([datetime.datetime.fromisoformat(t["t"]).timestamp() for t in ticks])
+    step = float(np.median(np.diff(times)))
+    return max(1, round(seconds / step)) if step > 0 else 1
+
+
 def block_bootstrap_ci(pred: np.ndarray, truth: np.ndarray, metric: str, block: int = 60,
                        n_boot: int = 1000, seed: int = 42) -> tuple[float, float]:
     """95 % CI blokiniu bootstrap (persidengiantys langai => tick'ai nėra nepriklausomi)."""
@@ -124,49 +135,206 @@ def per_attack(intervals: list[dict], ticks: list[dict], window_s: float) -> lis
     return rows
 
 
-def _same_technique(a: str, b: str) -> bool:
-    """Ta pati technika arba tėvinė technika ir jos sub-technika (T1110 ~ T1110.001)."""
-    return a == b or a.startswith(b + ".") or b.startswith(a + ".")
+_HALF_OPEN_EPSILON_S = 1e-3  # ciklų laikai — sveikos sekundės, tad 1 ms atskiria ribą
+
+
+def _ts(iso: str) -> float:
+    return datetime.datetime.fromisoformat(iso).timestamp()
+
+
+def _match_level(truth: str, alert_technique: str) -> str | None:
+    """
+    "exact" — alertas įvardija ground truth techniką bent jau taip pat tiksliai
+    (T1110.001 alertas T1110 intervalui irgi tikslus); "partial" — alertas nurodo tik
+    tėvinę techniką (T1110 alertas T1110.003 intervalui); kitaip None.
+    """
+    if alert_technique == truth or alert_technique.startswith(truth + "."):
+        return "exact"
+    if truth.startswith(alert_technique + "."):
+        return "partial"
+    return None
+
+
+def _alert_identity(alert: dict) -> tuple:
+    """
+    Alerto tapatybė epizodams (atitinka cooldown raktą type:ip:host:details.key).
+    Per-event taisyklių alertams (yra details.key) pridedama sukėlusio įvykio eilutė, kad
+    du skirtingi įvykiai su tuo pačiu raktu būtų du epizodai; agregacinių alertų details
+    (pvz. attempts) kinta kas ciklą, tad į tapatybę neįeina.
+    """
+    key = (alert.get("details") or {}).get("key")
+    sample = (alert.get("sample_lines") or [None])[0] if key is not None else None
+    return (alert.get("alert_type"), alert.get("source_ip", ""), alert.get("source_host", ""),
+            None if key is None else str(key), sample)
+
+
+def alert_episodes(ticks: list[dict]) -> list[tuple[float, dict]]:
+    """
+    Alertų epizodų pradžios (laikas, alertas). Detektorius kas ciklą perskaito 5 min langą,
+    tad vienas įvykis duoda tą patį raw alertą kelis ciklus iš eilės; epizodas — ištisinė
+    ciklų seka su ta pačia tapatybe, ir jis įskaitomas tik ten, kur prasideda.
+    """
+    episodes: list[tuple[float, dict]] = []
+    previous: set[tuple] = set()
+    for tick in ticks:
+        t = _ts(tick["t"])
+        current: set[tuple] = set()
+        for alert in tick["raw"]:
+            identity = _alert_identity(alert)
+            if identity not in previous and identity not in current:
+                episodes.append((t, alert))
+            current.add(identity)
+        previous = current
+    return episodes
+
+
+def _norm_host(host: str | None) -> str:
+    """
+    Host palyginimui: mažosios raidės, be DNS domeno (WIN10-LAB ~ win10-lab.lab.local).
+    IP adresas (Kali ground truth host = taikinio IP) ar tuščias -> "" (nežinomas).
+    """
+    name = (host or "").strip().lower()
+    try:
+        ipaddress.ip_address(name)
+        return ""
+    except ValueError:
+        return name.split(".")[0]
+
+
+def _hosts_compatible(a: str, b: str) -> bool:
+    return not a or not b or a == b
+
+
+def _attribution_windows(intervals: list[dict], slack_s: float) -> list[tuple[float, float]]:
+    """
+    Intervalo priskyrimo langas [start, end + slack]; „uodega" po end nukerpama ties kito to
+    paties host'o intervalo pradžia, kad vieno testo alertas neįskaitytų ir ankstesniojo
+    (kito host'o intervalas — pvz. lygiagreti Kali ataka — uodegos nekerpa). Nukirsta uodega
+    pusiau atvira: alertas lygiai kito intervalo pradžioje priklauso tik kitam intervalui.
+    """
+    hosts = [_norm_host(iv.get("host")) for iv in intervals]
+    starts = [_ts(iv["start"]) for iv in intervals]
+    windows = []
+    for i, iv in enumerate(intervals):
+        end = _ts(iv["end"])
+        cuts = [s - _HALF_OPEN_EPSILON_S for s, h in zip(starts, hosts) if s > end and h == hosts[i]]
+        windows.append((starts[i], max(end, min([end + slack_s, *cuts]))))
+    return windows
+
+
+_LEVEL_RANK = {"exact": 2, "partial": 1, None: 0}
+
+
+def _best_level(interval: dict, alert: dict) -> str | None:
+    levels = {_match_level(tech, at) for tech in interval.get("techniques", [])
+              for at in alert.get("attack_techniques", [])}
+    return "exact" if "exact" in levels else ("partial" if "partial" in levels else None)
+
+
+def _assign_episodes(intervals: list[dict], windows: list[tuple[float, float]],
+                     episodes: list[tuple[float, dict]]) -> list[list[tuple[float, dict]]]:
+    """
+    Kiekvienas epizodas priskiriamas daugiausia VIENAM intervalui, kurio langas jį apima ir
+    kurio host'as suderinamas su alerto host'u. Persidengiant pirmenybė: tas pats (žinomas)
+    host'as, tada geriausias technikos atitikimas, tada vėliausiai prasidėjęs intervalas.
+    """
+    hosts = [_norm_host(iv.get("host")) for iv in intervals]
+    assigned: list[list[tuple[float, dict]]] = [[] for _ in intervals]
+    for t, alert in episodes:
+        alert_host = _norm_host(alert.get("source_host"))
+        candidates = [i for i, (lo, hi) in enumerate(windows)
+                      if lo <= t <= hi and _hosts_compatible(alert_host, hosts[i])]
+        if not candidates:
+            continue
+        best = max(candidates, key=lambda i: (bool(alert_host) and alert_host == hosts[i],
+                                              _LEVEL_RANK[_best_level(intervals[i], alert)],
+                                              windows[i][0]))
+        assigned[best].append((t, alert))
+    return assigned
+
+
+def _exclusion(interval: dict) -> str | None:
+    """Kodėl nepataikytas testas neįtraukiamas į recall vardiklį (None — įtraukiamas)."""
+    if interval.get("prereqs") == "not_met":
+        return "prereqs"
+    if interval.get("defender_detections", 0) > 0:
+        return "defender"
+    return None
+
+
+def clopper_pearson(hits: int, n: int) -> list[float] | None:
+    """Tikslus (Clopper–Pearson) 95 % pasikliautinasis intervalas proporcijai."""
+    if n == 0:
+        return None
+    ci = binomtest(hits, n).proportion_ci(confidence_level=0.95, method="exact")
+    return [float(ci.low), float(ci.high)]
+
+
+def _interval_result(interval: dict, tech: str, hits: list[tuple[float, dict]]) -> dict:
+    levels = [(t, _match_level(tech, at)) for t, a in hits for at in a.get("attack_techniques", [])]
+    exact = [t for t, level in levels if level == "exact"]
+    match = "exact" if exact else ("partial" if any(lv == "partial" for _, lv in levels) else None)
+    return {
+        "name": interval.get("name", tech), "start": interval["start"], "match": match,
+        "excluded": None if exact else _exclusion(interval),
+        "latency_s": round(min(exact) - _ts(interval["start"]), 1) if exact else None,
+        "alert_types": {a["alert_type"] for _, a in hits},
+    }
+
+
+def _technique_row(tech: str, tests: list[dict], rule_techniques: list[str]) -> dict:
+    hits = sum(t["match"] == "exact" for t in tests)
+    excluded = sum(t["excluded"] is not None for t in tests)
+    evaluable = len(tests) - excluded
+    alert_types = set().union(*(t["alert_types"] for t in tests))
+    return {
+        "technique": tech, "intervals": len(tests), "detected": bool(alert_types),
+        "detected_mapped": hits, "detected_partial": sum(t["match"] == "partial" for t in tests),
+        "excluded": excluded, "evaluable": evaluable,
+        "recall": hits / evaluable if evaluable else None, "ci95": clopper_pearson(hits, evaluable),
+        "alert_types": sorted(alert_types),
+        "tests": [{k: v for k, v in t.items() if k != "alert_types"} for t in tests],
+        "has_rule": any(_match_level(tech, t) == "exact" for t in rule_techniques),
+    }
 
 
 def technique_recall(intervals: list[dict], ticks: list[dict], window_s: float) -> dict:
     """
-    Per-technique aptikimas (RQ2 ATT&CK aprėptis).
-    `detected` — bet kuriame technikos intervale iškeltas bet koks alertas;
-    `detected_mapped` — kiek intervalų sukėlė alertą, kurio ATT&CK technika atitinka
-    intervalo techniką; `has_rule` — kataloge yra taisyklė šiai technikai.
+    Per-technika aptikimas (RQ2). Vienetas — ground truth intervalas (lab: vienas atomic
+    testas arba scenarijus). Kiekvienas alerto epizodas įskaitomas tik kartą — jo pradžioje
+    (`alert_episodes`) — ir tik vienam intervalui, kurio langas [start, end + window_s] jį
+    apima (`_attribution_windows`, `_assign_episodes`: host'ų suderinamumas, persidengimai).
+
+    Eilutės laukai: `detected_mapped` — intervalai su tiksliai atitinkančiu alertu
+    (antraštinis skaičius); `detected_partial` — tik tėvinės technikos alertas;
+    `excluded` — nepataikyti intervalai su neįvykdytais prerekvizitais arba Defender
+    aptikimu (į vardiklį neįeina); `recall` = detected_mapped / evaluable su Clopper–Pearson
+    95 % CI; `detected` — intervale buvo bet koks alertas. `rule_covered` — mikro (per
+    testą) ir makro (per techniką) recall tik technikoms, kurioms yra taisyklė.
     """
     rule_techniques = attack_catalog.covered_techniques()
-    times = [datetime.datetime.fromisoformat(t["t"]).timestamp() for t in ticks]
-    by_tech: dict[str, dict] = {}
-    for iv in intervals:
-        for tech in iv.get("techniques", []):
-            by_tech.setdefault(tech, {"technique": tech, "intervals": 0, "detected": False,
-                                      "detected_mapped": 0, "alert_types": set()})
-    for iv in intervals:
-        techs = iv.get("techniques", [])
-        if not techs:
-            continue
-        start = datetime.datetime.fromisoformat(iv["start"]).timestamp()
-        end = datetime.datetime.fromisoformat(iv["end"]).timestamp() + window_s
-        lo, hi = bisect.bisect_left(times, start), bisect.bisect_right(times, end)
-        hits = [a for i in range(lo, hi) for a in ticks[i]["raw"]]
-        for tech in techs:
-            row = by_tech[tech]
-            row["intervals"] += 1
-            if hits:
-                row["detected"] = True
-                row["alert_types"].update(a["alert_type"] for a in hits)
-            if any(_same_technique(tech, t) for a in hits for t in a.get("attack_techniques", [])):
-                row["detected_mapped"] += 1
-    rows = [{**v, "alert_types": sorted(v["alert_types"]),
-             "has_rule": any(_same_technique(v["technique"], t) for t in rule_techniques)}
-            for v in by_tech.values()]
-    rows.sort(key=lambda r: r["technique"])
-    return {"techniques": rows, "total": len(rows),
-            "detected": sum(r["detected"] for r in rows),
-            "detected_mapped": sum(r["detected_mapped"] > 0 for r in rows),
-            "with_rule": sum(r["has_rule"] for r in rows)}
+    windows = _attribution_windows(intervals, window_s)
+    assigned = _assign_episodes(intervals, windows, alert_episodes(ticks))
+    per_tech: dict[str, list[dict]] = {}
+    for interval, hits in zip(intervals, assigned):
+        for tech in interval.get("techniques", []):
+            per_tech.setdefault(tech, []).append(_interval_result(interval, tech, hits))
+    rows = sorted((_technique_row(tech, tests, rule_techniques) for tech, tests in per_tech.items()),
+                  key=lambda r: r["technique"])
+
+    covered = [r for r in rows if r["has_rule"] and r["evaluable"]]
+    hits, n = sum(r["detected_mapped"] for r in covered), sum(r["evaluable"] for r in covered)
+    return {
+        "techniques": rows, "total": len(rows),
+        "detected": sum(r["detected"] for r in rows),
+        "detected_mapped": sum(r["detected_mapped"] > 0 for r in rows),
+        "with_rule": sum(r["has_rule"] for r in rows),
+        "rule_covered": {
+            "techniques": len(covered), "tests": n, "hits": hits,
+            "micro_recall": hits / n if n else None, "micro_ci95": clopper_pearson(hits, n),
+            "macro_recall": (sum(r["recall"] for r in covered) / len(covered)) if covered else None,
+        },
+    }
 
 
 def alert_counts(ticks: list[dict]) -> dict:
@@ -188,14 +356,15 @@ def score(ticks_path: Path, meta_path: Path, window_minutes: int = 5,
     window_s = window_minutes * 60
     truth = tick_truth(ticks, sorted(meta["attack_event_times"]), window_s)
 
+    block = tick_block(ticks)
     layers = {}
     preds = {}
     for layer, methods in LAYERS.items():
         pred = layer_predictions(ticks, methods)
         preds[layer] = pred
         result = confusion(pred, truth)
-        result["f1_ci95"] = block_bootstrap_ci(pred, truth, "f1", n_boot=bootstrap)
-        result["fpr_ci95"] = block_bootstrap_ci(pred, truth, "fpr", n_boot=bootstrap)
+        result["f1_ci95"] = block_bootstrap_ci(pred, truth, "f1", block=block, n_boot=bootstrap)
+        result["fpr_ci95"] = block_bootstrap_ci(pred, truth, "fpr", block=block, n_boot=bootstrap)
         layers[layer] = result
 
     idx = window_index(ticks, window_s)
@@ -214,6 +383,7 @@ def score(ticks_path: Path, meta_path: Path, window_minutes: int = 5,
         "ticks": len(ticks),
         "attack_ticks": int(truth.sum()),
         "window_minutes": window_minutes,
+        "bootstrap_block_ticks": block,
         "windows": len(w_truth),
         "layers": layers,
         "layers_windowed": layers_windowed,

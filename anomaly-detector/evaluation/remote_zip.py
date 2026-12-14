@@ -58,11 +58,11 @@ class HttpRangeFile(io.RawIOBase):
             if resp is not None and resp.status_code == 206:
                 return resp.content
             if resp is not None and resp.status_code == 200:
-                raise IOError("Serveris nepalaiko HTTP Range užklausų")
+                raise OSError("Serveris nepalaiko HTTP Range užklausų")
             if attempt + 1 < retries:
                 time.sleep(2 ** attempt * 5)
         status = resp.status_code if resp is not None else "ryšio klaida"
-        raise IOError(f"Range užklausa nepavyko po {retries} bandymų ({status})")
+        raise OSError(f"Range užklausa nepavyko po {retries} bandymų ({status})")
 
     def _block(self, index: int) -> bytes:
         if index in self._cache:
@@ -108,7 +108,7 @@ class RemoteZip:
         header = self.file.fetch(info.header_offset, info.header_offset + _LOCAL_HEADER.size - 1)
         fields = _LOCAL_HEADER.unpack(header)
         if fields[0] != b"PK\x03\x04":
-            raise IOError(f"Neteisinga ZIP vietinė antraštė: {info.filename}")
+            raise OSError(f"Neteisinga ZIP vietinė antraštė: {info.filename}")
         data_start = info.header_offset + _LOCAL_HEADER.size + fields[9] + fields[10]
         data_end = data_start + info.compress_size
 
@@ -120,7 +120,7 @@ class RemoteZip:
         elif info.compress_type == zipfile.ZIP_STORED:
             inflater = None
         else:
-            raise IOError(f"Nepalaikomas suspaudimas ({info.compress_type}): {info.filename}")
+            raise OSError(f"Nepalaikomas suspaudimas ({info.compress_type}): {info.filename}")
 
         crc = 0
         with open(tmp, "wb") as out:
@@ -137,6 +137,6 @@ class RemoteZip:
                 out.write(tail)
         if crc != info.CRC:
             tmp.unlink(missing_ok=True)
-            raise IOError(f"CRC32 neatitinka: {info.filename}")
+            raise OSError(f"CRC32 neatitinka: {info.filename}")
         tmp.replace(dest)
         return dest
