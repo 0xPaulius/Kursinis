@@ -108,7 +108,8 @@ def timeline_figure(ticks_path: Path, meta_path: Path, out_path: Path) -> Path |
         return None
 
     meta = json.loads(Path(meta_path).read_text())
-    rows = [json.loads(line) for line in open(ticks_path) if line.strip()]
+    with open(ticks_path, encoding="utf-8") as ticks:
+        rows = [json.loads(line) for line in ticks if line.strip()]
     fig, ax = plt.subplots(figsize=(10, 3.2))
     for iv in meta["attack_intervals"]:
         ax.axvspan(datetime.datetime.fromisoformat(iv["start"]),

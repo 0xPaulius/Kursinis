@@ -11,7 +11,6 @@ import datetime
 import logging
 import os
 from dataclasses import dataclass, field
-from typing import Optional
 
 import requests
 
@@ -144,8 +143,8 @@ class LokiClient:
     def query_range(
         self,
         query: str,
-        start: Optional[datetime.datetime] = None,
-        end: Optional[datetime.datetime] = None,
+        start: datetime.datetime | None = None,
+        end: datetime.datetime | None = None,
         limit: int = 5000,
     ) -> list[dict]:
         """
@@ -200,7 +199,7 @@ class LokiClient:
     def instant_query(
         self,
         query: str,
-        at: Optional[datetime.datetime] = None,
+        at: datetime.datetime | None = None,
     ) -> list[dict]:
         """
         Vykdo LogQL metrikos užklausą vienam laiko momentui (pvz. `sum(count_over_time(...))`).
@@ -236,12 +235,12 @@ class LokiClient:
                 series.append({"labels": item.get("metric", {}), "value": float(value[1])})
         return series
 
-    def count(self, query: str, at: Optional[datetime.datetime] = None) -> float:
+    def count(self, query: str, at: datetime.datetime | None = None) -> float:
         """Metrikos užklausos reikšmių suma (pvz. `sum(count_over_time({...}[5m]))`)."""
         return sum(item["value"] for item in self.instant_query(query, at))
 
     def by_label(
-        self, query: str, label: str, at: Optional[datetime.datetime] = None
+        self, query: str, label: str, at: datetime.datetime | None = None
     ) -> dict[str, float]:
         """Metrikos užklausa, sugrupuota pagal etiketę: {reikšmė: suma}."""
         out: dict[str, float] = {}

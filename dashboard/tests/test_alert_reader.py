@@ -99,8 +99,8 @@ def test_every_detector_rule_alert_type_has_lithuanian_texts():
 
 
 def _js_map(block: str, name: str) -> set[str]:
-    body = re.search(name + r": \{\n(.*?)\n    \},", block, re.S)
-    return set(re.findall(r"^\s+(\w+):", body.group(1), re.M)) if body else set()
+    body = re.search(name + r": \{\n(.*?)\n    \},", block, re.DOTALL)
+    return set(re.findall(r"^\s+(\w+):", body.group(1), re.MULTILINE)) if body else set()
 
 
 def test_english_covers_every_backend_type_and_lithuanian_comes_from_the_backend():

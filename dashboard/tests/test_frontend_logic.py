@@ -153,7 +153,7 @@ console.log("OK");
 
 def _run_node(script: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run([NODE, "--input-type=module", "-e", script], cwd=STATIC,
-                          capture_output=True, text=True, timeout=60)
+                          capture_output=True, text=True, timeout=60, check=False)
 
 
 @pytest.mark.skipif(NODE is None, reason="Node nėra — frontend logikos testas praleidžiamas")

@@ -311,6 +311,7 @@ def test_device_details_survives_rows_that_break_the_classifier(client, details,
 
 def test_alert_id_distinguishes_event_keys_and_keeps_old_ids():
     import hashlib
+
     from app.services.alert_reader import _alert_id
     base = {"timestamp": "t", "alert_type": "win_account_created", "source_ip": "", "source_host": "PC-01"}
     assert _alert_id({**base, "details": {"key": "a"}}) != _alert_id({**base, "details": {"key": "b"}})

@@ -60,7 +60,7 @@ def test_engine_fills_attack_techniques_from_catalog():
 def test_queries_use_window_ending_at_virtual_now():
     loki = RecordingLokiClient()
     Engine(loki, enable_ml=False).run_cycle(T0)
-    query, start, end = next(c for c in loki.calls if "Failed password" in c[0])
+    _, start, end = next(c for c in loki.calls if "Failed password" in c[0])
     assert end == T0
     assert start == T0 - datetime.timedelta(minutes=5)
     assert loki.metric_calls and all(at == T0 for _, at in loki.metric_calls)

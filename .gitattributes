@@ -1,0 +1,4 @@
+# Preserve the original Windows exports used in the thesis.
+lab/plans/*.json -text whitespace=cr-at-eol
+lab/windows/exclude-workgroup.txt -text whitespace=cr-at-eol
+anomaly-detector/evaluation/manifests/*.csv -text whitespace=cr-at-eol

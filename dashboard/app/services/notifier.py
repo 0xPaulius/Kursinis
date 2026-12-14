@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from typing import Iterable
+from collections.abc import Iterable
 from urllib.parse import urlparse
 
 import httpx

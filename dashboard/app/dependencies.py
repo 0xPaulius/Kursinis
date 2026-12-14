@@ -10,8 +10,8 @@ from app.services.alert_reader import AlertReader
 from app.services.device_details import DeviceDetailsService
 from app.services.device_monitor import DeviceMonitor
 from app.services.device_registry import DeviceRegistry
-from app.services.loki_client import AsyncLokiClient
 from app.services.health_checker import HealthChecker
+from app.services.loki_client import AsyncLokiClient
 from app.services.syslog_emitter import SyslogEmitter
 
 

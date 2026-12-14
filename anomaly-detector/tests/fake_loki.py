@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import re
 
-
 # Loki filtrai rašomi RE2 sintakse: be „lookaround", atgalinių nuorodų, atominių grupių, savininkiškų
 # kartotinių ir \Z, kuriuos Python `re` priima.
 _NOT_RE2 = re.compile(r"\(\?<?[=!]|\(\?>|\\[1-9]|[*+?}]\+|\\Z")

@@ -9,10 +9,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.models.schemas import LogLine, LogLines, TrafficCurrent, TrafficHistory, TrafficPoint
-from app.services.loki_client import AsyncLokiClient
 from app.dependencies import get_loki, require_auth
 from app.log_selectors import logs_selector, valid_host
+from app.models.schemas import (
+    LogLine,
+    LogLines,
+    TrafficCurrent,
+    TrafficHistory,
+    TrafficPoint,
+)
+from app.services.loki_client import AsyncLokiClient
 
 router = APIRouter(prefix="/api/traffic", tags=["traffic"], dependencies=[Depends(require_auth)])
 

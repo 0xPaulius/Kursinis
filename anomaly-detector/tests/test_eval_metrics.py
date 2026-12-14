@@ -19,7 +19,7 @@ def _tick(minute: int, methods: list[str]) -> dict:
 
 
 def test_tick_truth_uses_trailing_window():
-    ticks = [_tick(m, []) for m in range(0, 20)]
+    ticks = [_tick(m, []) for m in range(20)]
     attack = (T0 + datetime.timedelta(minutes=7, seconds=30)).timestamp()
     truth = metrics.tick_truth(ticks, [attack], window_s=300)
     # Positive for ticks whose window (t-5min, t] contains 07:30 -> minutes 8..12
@@ -65,7 +65,7 @@ def test_score_mcnemar_counts_a_false_alarm_burst_once_per_window(tmp_path):
 
 
 def test_per_attack_latency_per_layer():
-    ticks = [_tick(m, ["statistical"] if m == 12 else []) for m in range(0, 30)]
+    ticks = [_tick(m, ["statistical"] if m == 12 else []) for m in range(30)]
     interval = {"name": "scan", "start": (T0 + datetime.timedelta(minutes=10)).isoformat(),
                 "end": (T0 + datetime.timedelta(minutes=11)).isoformat()}
     row = metrics.per_attack([interval], ticks, window_s=300)[0]

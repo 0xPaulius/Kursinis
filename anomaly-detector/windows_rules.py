@@ -16,8 +16,8 @@ import hashlib
 import json
 import re
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
-from typing import Callable, Iterable, Optional
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 
 import attack_catalog
 from common import SAMPLE_LINE_LIMIT, Alert, LokiClient, Selectors, utcnow
@@ -171,7 +171,7 @@ class WinEvent:
         return self.data.get(key, "").rsplit("\\", 1)[-1].lower()
 
 
-def parse_event(line: str) -> Optional[WinEvent]:
+def parse_event(line: str) -> WinEvent | None:
     """Alloy windowsevent JSON eilutė -> WinEvent (arba None, jei ne JSON / be event_id)."""
     try:
         obj = json.loads(line)
@@ -205,7 +205,7 @@ class PerEventRule:
     event_ids: set[int]
     alert_type: str
     severity: str
-    match: Callable[[WinEvent], Optional[tuple[str, str]]]
+    match: Callable[[WinEvent], tuple[str, str] | None]
     key_as: str = "detail"   # kur dėti `raktą`: "ip" (source_ip), "host" (source_host) ar "detail"
     line_filter: str = ""    # LogQL |~ šablonas: taisyklės įvykiai imami atskira užklausa
 
@@ -363,7 +363,7 @@ DISCOVERY_BURST_THRESHOLD = 4  # Sysmon 1 discovery procesai per host
 class WindowsRuleDetector:
     """Taisyklėmis pagrįstas aptikimas Windows endpoint telemetrijai (job="windows")."""
 
-    def __init__(self, loki: LokiClient, selectors: Optional[Selectors] = None):
+    def __init__(self, loki: LokiClient, selectors: Selectors | None = None):
         self.loki = loki
         self.sel = selectors or Selectors()
 
@@ -381,7 +381,7 @@ class WindowsRuleDetector:
             attack_techniques=attack_catalog.techniques_for(alert_type),
         )
 
-    def check(self, window_minutes: int = 5, now: Optional[datetime.datetime] = None) -> list[Alert]:
+    def check(self, window_minutes: int = 5, now: datetime.datetime | None = None) -> list[Alert]:
         now = now or utcnow()
         start = now - datetime.timedelta(minutes=window_minutes)
         lines = self.loki.query_range(_event_query(self.sel.windows, RULE_EVENT_IDS), start=start, end=now)

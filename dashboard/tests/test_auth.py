@@ -4,7 +4,6 @@ Autentifikacijos testai: UserStore (scrypt), tokenai, rolės, throttling ir CLI.
 from __future__ import annotations
 
 import importlib
-import time
 
 import pytest
 from fastapi import HTTPException
@@ -108,7 +107,8 @@ def test_tampered_token_rejected(auth):
     token = auth.issue_token("alice", "viewer")
     payload, sig = token.split(".")
     # Pakeista rolė payload'e be naujo parašo -> atmetama.
-    import base64, json
+    import base64
+    import json
     forged = json.loads(base64.urlsafe_b64decode(payload + "=="))
     forged["r"] = "admin"
     bad_payload = base64.urlsafe_b64encode(json.dumps(forged).encode()).rstrip(b"=").decode()
