@@ -33,6 +33,11 @@ assert.equal(w.isRecent(rule("high", 5), now), false);
 assert.equal(w.isRecent({ timestamp: "nonsense" }, now), false);
 assert.equal(w.isRecent(null, now), false);
 
+// Intervale (pradžia, pabaiga] ribinis įspėjimas turi būti įskaitytas tik kartą.
+const points = [{time: at(-2)}, {time: at(0)}];
+const events = [-4, -2, -1, 0, 1].map(m => rule("high", m));
+assert.deepEqual(w.alertsPerInterval(points, 120, events), [1, 2]);
+
 // Grėsmės: taisyklių įspėjimai nuo vidutinio lygio per valandą; statistiniai šuoliai ir „low" — ne
 const alerts = [rule("medium", -5), rule("critical", -10), rule("low", -1), rule("high", -90),
                 { ...rule("critical", -2), detection_method: "statistical" }, rule("toString", -1)];
@@ -103,6 +108,20 @@ assert.deepEqual(visibleDevices(devs).map(d => d.name), ["Šis serveris", "DESKT
 state.showOfflineDevices = true;
 assert.equal(visibleDevices(devs).at(-1).name, "Web serveris");
 assert.equal(visibleDevices(devs).length, 5);
+
+const { renderMetrics } = await import("./js/pages/overview.js");
+const fields = {};
+document.getElementById = id => fields[id] ??= {};
+state.current = {total: 32, logs_per_minute: 6.4, by_severity: {err: 3, crit: 1, warning: 2}};
+state.history = [{count: 800}];
+renderMetrics();
+assert.equal(fields["metric-rate-value"].textContent, "6.4");
+assert.equal(fields["metric-errors-value"].textContent, "4");
+assert.equal(fields["metric-errors-pct"].textContent, "12.5 %");
+state.current = null;
+renderMetrics();
+assert.equal(fields["metric-rate-value"].textContent, "—");
+assert.equal(fields["metric-errors-pct"].textContent, "");
 console.log("OK");
 """
 

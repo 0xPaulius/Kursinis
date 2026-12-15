@@ -21,6 +21,7 @@ class TrafficCurrent(BaseModel):
 
 
 class TrafficHistory(BaseModel):
+    step_seconds: int
     points: list[TrafficPoint]
 
 
@@ -69,6 +70,7 @@ class ServiceHealth(BaseModel):
 
 
 class HealthStatus(BaseModel):
+    demo_mode: bool = False
     overall: str        # "ok" | "warning" | "critical"
     services: list[ServiceHealth]
     checked_at: str

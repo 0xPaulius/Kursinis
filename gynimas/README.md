@@ -25,15 +25,25 @@ Abu adresai pasiekiami tik šiame kompiuteryje. Prisijungimo duomenys skirti vie
 
 ## Patikra per kelias minutes
 
-1. **Apžvalga.** Palaukite iki minutės, kol pasirodys pirmieji įrašai. Stebėkite, kaip keičiasi paskutinių penkių minučių žurnalų skaičius. Viršutinėje juostoje „Gyvai“ rodo ryšį su serveriu, o „Sistema veikia“ rodo paslaugų būseną. Užvedę pelę ant būsenos, matysite kiekvienos paslaugos būklę. Ji atnaujinama kas 30 sekundžių.
-2. **Įrenginiai.** Žemėlapyje raskite „MacBook“, „Windows 11 PC“, „Maršrutizatorius“ ir „Web serveris“. Spustelėkite „Web serveris“ ir peržiūrėkite jo veiksmus bei skirtuką „Visi logai“. Sintetiniai įrenginiai nesiunčia procesoriaus ar atminties rodiklių. Mygtukas „Prijungti kompiuterį“ rodo instrukcijas diegimui organizacijos tinkle. Šiame pakete jų įvykdyti negalima, nes jame nėra tam reikalingų sertifikatų ir šliuzo.
-3. **Anomalijos.** Grafike raudoni taškai žymi įspėjimus. Lentelė „Įspėjimai pagal tipą“ rodo, kiek kartų kiekvienas tipas pasikartojo tarp naujausių įspėjimų. Atverkite įspėjimą „Bandymas įsilaužti per SSH“. Palyginkite šaltinio IP adresą, įvykio laiką ir įrašus skiltyje „Raw logs“. Sintetinės eilutės imituoja įvykius, jokių prisijungimų prie kitų kompiuterių nevykdoma.
-4. **ATT&CK aprėptis.** Virš matricos nurodyta, kiek technikų padengta taisyklėmis ir kiek jų aptikta. Palyginkite langelius „Yra taisyklė“ ir „Aptikta“. Demonstracijoje tikėtini T1110.001 ir T1046 aptikimai. Tai duomenys iš šios aplinkos įspėjimų istorijos. Darbe aprašyto eksperimento tikslumo iš jų apskaičiuoti negalima.
-5. **Grafana.** Atverkite lentelėje pateiktą nuorodą. Skydelyje „Žurnalų analizė - Apžvalga“ pasirinkite paskutines 15 minučių ir palyginkite srautą su pagrindiniu skydeliu.
+**Apžvalga.** Palaukite iki minutės, kol pasirodys pirmieji įrašai. Užrašas „Gyvai“ rodo ryšį su serveriu. Užvedę pelės žymeklį ant sistemos būsenos, matysite atskirų paslaugų būklę. Kol atkeliauja pirmieji įrašai, gali būti rodoma „Yra trikdžių“. Būklė tikrinama kas 30 sekundžių. Sulaukite užrašo „Sistema veikia“.
+
+Viršuje rodomas visų įrenginių įrašų ir klaidų skaičius per paskutines penkias minutes. Vidutinis įrašų skaičius per minutę skaičiuojamas iš tų pačių penkių minučių. Grėsmių rodiklis apima paskutinės valandos vidutinio ir aukštesnio lygio taisyklių įspėjimus iš 100 naujausių įspėjimų.
+
+Grafike „Žurnalų srautas“ pasirinkite „Paskutinė valanda“. Kiekvienas stulpelis rodo dviejų minučių įrašų skaičių. Iš pradžių duomenys matomi tik grafiko dešinėje. Pasirinkę vieną įrenginį, stebėkite, kaip pasikeičia grafikas ir jo suvestinė. Viršutiniai rodikliai ir įspėjimų lentelės lieka bendri. Prieš tęsdami pasirinkite „Visi įrenginiai“.
+
+**Įrenginiai.** Žemėlapyje raskite „MacBook“, „Windows 11 PC“, „Maršrutizatorius“ ir „Web serveris“. Spustelėkite „Web serveris“ ir peržiūrėkite jo veiksmus bei skirtuką „Visi logai“. Sintetiniai įrenginiai nesiunčia procesoriaus ar atminties rodiklių.
+
+**Anomalijos.** Srauto grafike galioja apžvalgoje pasirinktas įrenginys ir laikotarpis. Raudonas taškas žymi intervalo, kuriame yra bent vienas rodomas įspėjimas, pabaigą. Lentelė „Įspėjimai pagal tipą“ apibendrina iki 20 naujausių įspėjimų. Jei įspėjimų daugiau, sąrašą galima išplėsti iki 100.
+
+Atverkite įspėjimą „Bandymas įsilaužti per SSH“. Palyginkite šaltinio IP adresą, įvykio laiką ir įrašus skiltyje „Žurnalo eilutės“. Laikas skydelyje rodomas pagal naršyklės laiko juostą, o įrašuose žyma `+00:00` reiškia UTC. Demonstracija generuoja žurnalo eilutes ir nesijungia prie kitų kompiuterių.
+
+**ATT&CK aprėptis.** Virš matricos nurodyta, kiek technikų turi aptikimo taisykles ir kiek jų aptikta. Varnelė prie technikos kodo reiškia, kad įspėjimų istorijoje yra su ja susietas įspėjimas. Demonstracijoje tikėtini T1110.001 ir T1046 aptikimai. Darbe aprašyto eksperimento tikslumo iš demonstracijos duomenų apskaičiuoti negalima.
+
+**Grafana.** Atverkite lentelėje pateiktą nuorodą ir pasirinkite paskutinę valandą. Palyginkite srauto pokyčius abiejuose skydeliuose. „Grafana“ grafike „Logų srautas per laiką“ kiekvienas taškas apima vieną minutę, o apžvalgos valandos grafike stulpelis apima dvi minutes.
 
 ### Automatinė patikra
 
-Tame pačiame kataloge vykdykite komandą. Ji prisijungia prie API, patikrina paslaugų būklę, srautą, įspėjimo įrodymus, ATT&CK aptikimus ir „Grafana“ skydelį. Patikra gali laukti iki 90 sekundžių.
+Tame pačiame kataloge vykdykite komandą. Ji prisijungia prie API, patikrina demonstracinį režimą, paslaugų būklę, srautą, paros grafiką, įspėjimą ir jo žurnalo eilutes, ATT&CK aptikimus ir „Grafana“ skydelį. Patikra gali laukti iki 90 sekundžių.
 
 ```sh
 docker compose exec -T dashboard python patikra.py

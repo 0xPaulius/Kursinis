@@ -7,10 +7,11 @@ export const state = {
   health:       { overall: "unknown", services: [] },
   current:      null,
   history:      [],
-  alerts:       [],      // 20 naujausių — lentelėms ir kortelėms
+  stepSeconds:  0,
+  alertsLoaded: false,
+  alerts:       [],      // 20 naujausių — lentelėms
   windowAlerts: [],      // iki 100 naujausių — paskutinės valandos langui (grėsmės, žemėlapis)
-  allAlerts:    [],      // visa istorija — užkraunama paspaudus „Žiūrėti viską"
-  showAllAlerts:false,   // ar chronologijoje rodome visą istoriją
+  showAllAlerts:false,   // ar rodyti iki 100 naujausių įspėjimų
   rawLogs:      [],      // raw log įrašai iš Loki („Visi logai" rodinys)
   logsHost:     "",      // pasirinktas įrenginys logų rodiniui
   attackCoverage: null,  // /api/attack/coverage atsakymas (ATT&CK puslapis)
@@ -20,7 +21,7 @@ export const state = {
   trafficChart: null,
   pulseChart:   null,
   trafficHost:  "",
-  rangeHours:   parseInt(localStorage.getItem("range_hours") || "24", 10) || 24,
+  rangeHours:   Number(localStorage.getItem("range_hours")) || 1,
   stream:       null,   // EventSource gyviems atnaujinimams
   devicesLoaded:false,   // ar įrenginių žemėlapis jau gautas (detalių puslapio „nerastas")
   deviceKey:    "",      // atidarytas įrenginys (#devices/<raktas>): "self" arba hostname

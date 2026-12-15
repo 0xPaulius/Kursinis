@@ -59,7 +59,7 @@ function renderDeviceMap() {
     host.classList.add("hidden");
     if (emptyEl) {
       emptyEl.classList.remove("hidden");
-      emptyEl.textContent = state.devices.length ? t("dev_none_online") : t("map_empty");
+      emptyEl.textContent = state.devices.length ? t("dev_none_online") : t(state.health.demo_mode ? "demo_empty" : "map_empty");
     }
     return;
   }
@@ -240,7 +240,7 @@ function renderDeviceTable() {
     infoBtn.addEventListener("click", () => openDevice(d));
     tdActions.appendChild(infoBtn);
 
-    if (d.source === "registered") {
+    if (d.source === "registered" && state.health.demo_mode === false) {
       const tutBtn = document.createElement("button");
       tutBtn.className = "btn btn-icon btn-ghost";
       tutBtn.title = t("dev_tutorial");
@@ -250,7 +250,9 @@ function renderDeviceTable() {
       tutBtn.appendChild(tutIcon);
       tutBtn.addEventListener("click", () => showDeviceTutorial(d));
       tdActions.appendChild(tutBtn);
+    }
 
+    if (d.source === "registered") {
       const delBtn = document.createElement("button");
       delBtn.className = "btn btn-icon btn-ghost text-crit";
       delBtn.title = t("dev_delete");
@@ -322,7 +324,8 @@ async function submitAddDevice() {
     const device = await apiSend("/api/devices", "POST", { name, ip, os });
     await ctx.loadDevices();
     navigate("devices");
-    showDeviceTutorial(device);
+    if (state.health.demo_mode === false) showDeviceTutorial(device);
+    else closeDeviceModal();
   } catch (e) {
     showErr(serverText(e.message) || t("dev_err_ip"));
   } finally {

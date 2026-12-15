@@ -30,7 +30,13 @@ export function alertRow(a) {
   const sevTd = document.createElement("td");
   sevTd.appendChild(sevBadge(a.severity));
   tr.appendChild(sevTd);
-  cell(alertTitle(a.alert_type, a.title));
+  const eventTd = document.createElement("td");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.setAttribute("aria-haspopup", "dialog");
+  button.textContent = alertTitle(a.alert_type, a.title);
+  eventTd.appendChild(button);
+  tr.appendChild(eventTd);
   cell(knownIp(a.source_ip) || "—", "mono text-muted");
   cell(a.source_host || "—");
   cell((a.attack_techniques || []).join(", ") || "—", "mono text-accent whitespace-nowrap");

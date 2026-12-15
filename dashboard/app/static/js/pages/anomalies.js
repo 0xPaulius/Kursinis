@@ -4,9 +4,9 @@ import { el, setText } from "../dom.js";
 import { state } from "../state.js";
 import { alertExpl, alertTitle, t } from "../i18n.js";
 import { alertRow, sevBadge } from "../alert-dialog.js";
-import { worstSeverity } from "../alert-window.js";
+import { alertsPerInterval, alertMatchesDevice, worstSeverity } from "../alert-window.js";
 import { filteredAlerts, updateSearchUI } from "../shell.js";
-import { applyAxes, areaFill, forget, themeOptions, token, track } from "../charts.js";
+import { applyAxes, timeLabels, forget, themeOptions, token, track } from "../charts.js";
 import { logLineClass, numFmt } from "../format.js";
 
 // main.js duomenų įkėlimo funkcijos (puslapiai main.js neimportuoja).
@@ -27,7 +27,9 @@ export function renderPulseChart() {
   if (!canvas) return;
 
   const pts = state.history;
+  canvas.parentElement.classList.toggle("hidden", !pts.length);
   if (!pts.length) {
+    setText("pulse-scope", "");
     if (state.pulseChart) { forget(state.pulseChart); state.pulseChart.destroy(); state.pulseChart = null; }
     canvas.classList.add("hidden");
     if (emptyEl) { emptyEl.classList.remove("hidden"); emptyEl.textContent = t("no_events"); }
@@ -36,23 +38,13 @@ export function renderPulseChart() {
   canvas.classList.remove("hidden");
   if (emptyEl) emptyEl.classList.add("hidden");
 
-  // Suskaičiuojame realius alertus per kiekvieną laiko bucket'ą — taškas raudonas,
-  // kai tame intervale buvo aptiktas alertas (nuokrypis nuo normalaus pulso).
-  const bucketStart = pts.map(p => new Date(p.time).getTime());
-  const bucketEnd = bucketStart.map((s, i) =>
-    i + 1 < bucketStart.length ? bucketStart[i + 1] : s + 60 * 60 * 1000
-  );
-  const alertCounts = bucketStart.map(() => 0);
-  for (const a of state.alerts) {
-    const ts = new Date(a.timestamp).getTime();
-    if (!Number.isFinite(ts)) continue;
-    for (let i = 0; i < bucketStart.length; i++) {
-      if (ts >= bucketStart[i] && ts < bucketEnd[i]) { alertCounts[i]++; break; }
-    }
-  }
-
-  const locale = state.lang === "lt" ? "lt-LT" : "en-GB";
-  const labels = pts.map(p => new Date(p.time).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }));
+  const host = state.trafficHost;
+  const device = state.devices.find(d => d.hostname === host);
+  const alerts = filteredAlerts().filter(a => !host || alertMatchesDevice(a, device || { hostname: host }));
+  const alertCounts = alertsPerInterval(pts, state.stepSeconds, alerts);
+  const labels = timeLabels(pts, state.lang);
+  const scope = [device?.name || host || t("dev_all"), t("chart_step")(state.stepSeconds / 60)];
+  setText("pulse-scope", scope.join(", "));
   const values = pts.map(p => p.count);
   const pointRadii  = alertCounts.map(c => (c > 0 ? 5 : 0));
 
@@ -72,11 +64,8 @@ export function renderPulseChart() {
     data: {
       labels,
       datasets: [{
-        label: "Logs",
         data: values,
-        backgroundColor: areaFill("--ok", 0.18),
-        fill: true,
-        tension: 0.35,
+        tension: 0,
         borderWidth: 1.5,
         pointRadius: pointRadii,
         pointHoverRadius: 6,
@@ -85,7 +74,7 @@ export function renderPulseChart() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 400 },
+      animation: false,
       interaction: { intersect: false, mode: "index" },
       plugins: {
         legend: { display: false },
@@ -167,6 +156,7 @@ function renderChronology() {
   const tbody = el("chronology-table");
   if (!tbody) return;
   tbody.textContent = "";
+  el("view-all-chrono").classList.toggle("hidden", !state.showAllAlerts && state.windowAlerts.length <= state.alerts.length);
   setText("view-all-chrono", state.showAllAlerts ? t("show_less") : t("view_all_chrono"));
 
   const alerts = filteredAlerts();
@@ -180,12 +170,11 @@ function renderChronology() {
     tbody.appendChild(tr);
     return;
   }
-  (state.showAllAlerts ? alerts : alerts.slice(0, 20)).forEach(a => tbody.appendChild(alertRow(a)));
+  alerts.forEach(a => tbody.appendChild(alertRow(a)));
 }
 
-async function toggleShowAllAlerts() {
+function toggleShowAllAlerts() {
   state.showAllAlerts = !state.showAllAlerts;
-  if (state.showAllAlerts) await ctx.loadAllAlerts();
   renderAnomaliesPage();
 }
 

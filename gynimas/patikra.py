@@ -18,9 +18,14 @@ def check() -> None:
         while True:
             health = api.get("health/status").raise_for_status().json()
             traffic = api.get("traffic/current").raise_for_status().json()
+            history = api.get("traffic/history?hours=24").raise_for_status().json()
             alerts = api.get("alerts/recent").raise_for_status().json()["alerts"]
             coverage = api.get("attack/coverage").raise_for_status().json()
             missing = [s["name"] for s in health["services"] if s["status"] != "ok"]
+            if not health.get("demo_mode"):
+                missing.append("demonstracinis režimas")
+            if len(history["points"]) != 24 or not any(p["count"] for p in history["points"]):
+                missing.append("24 valandų srauto diagrama")
             if not traffic["total"]:
                 missing.append("žurnalų srautas")
             if not any(a["detection_method"] == "rule" and a["sample_lines"] for a in alerts):

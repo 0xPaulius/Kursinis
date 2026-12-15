@@ -3,7 +3,6 @@
 """
 from __future__ import annotations
 
-import asyncio
 import datetime
 from typing import Annotated
 
@@ -32,24 +31,19 @@ def _ns_to_iso(ts_ns: str | int) -> str:
         return ""
 
 
-def _auto_step(hours: int) -> str:
-    """
-    Parenka Loki agregavimo žingsnį (ir count_over_time langą) pagal pasirinktą
-    intervalą, kad grafikas turėtų ~24-72 taškus nepriklausomai nuo lango ilgio.
-    Grafana stiliaus laiko parinkiklis siunčia skirtingus `hours`, tad žingsnis
-    turi prisitaikyti (1 val intervalui per valandinį žingsnį būtų vos 1 taškas).
-    """
+def _step_minutes(hours: int) -> int:
+    """Parenka vienodo ilgio intervalus, tiksliai apimančius pasirinktą laikotarpį."""
     if hours <= 1:
-        return "2m"
+        return 2
     if hours <= 6:
-        return "10m"
+        return 10
     if hours <= 12:
-        return "30m"
-    if hours <= 24:
-        return "1h"
-    if hours <= 48:
-        return "2h"
-    return "6h"
+        return 30
+    if hours > 48 and hours % 6 == 0:
+        return 360
+    if hours > 24 and hours % 2 == 0:
+        return 120
+    return 60
 
 
 @router.get("/current", response_model=TrafficCurrent)
@@ -92,61 +86,36 @@ async def get_traffic_history(
     hours: Annotated[int, Query(ge=1, le=168)] = 24,
     host: Annotated[str | None, Query(max_length=255)] = None,
 ) -> TrafficHistory:
-    """
-    Valandinis žurnalų skaičius per paskutines N valandų.
-    Naudojamas grafikui braižyti. Pateikus `host` parametrą, rodomas tik
-    nurodyto įrenginio (syslog `host` etiketės) srautas.
-    """
-    now = datetime.datetime.now(datetime.timezone.utc)
-    start = now - datetime.timedelta(hours=hours)
-
-    # Žingsnis prisitaiko prie lango — trumpiems intervalams smulkesnis skiriamumas.
-    step = _auto_step(hours)
-
-    # Jei nurodytas validus host — filtruojame pagal jį; kitaip imame visą srautą.
+    """Įrašų skaičiai per pasirinktą laikotarpį. Taško laikas žymi intervalo pabaigą."""
+    end = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+    minutes = _step_minutes(hours)
+    step = datetime.timedelta(minutes=minutes)
+    start = end - datetime.timedelta(hours=hours)
     selector = logs_selector(host if valid_host(host) else None)
-
+    # Loki lygiuoja užklausos ribas pagal žingsnį. Perkeliame jas iki kitos
+    # ribos, o „offset“ grąžina matavimo langą į pasirinktą laikotarpį.
+    delay = -int(end.timestamp()) % (minutes * 60)
+    shift = datetime.timedelta(seconds=delay)
+    offset = f" offset {delay}s" if delay else ""
     results = await loki.query_metric(
-        f'sum(count_over_time({selector}[{step}]))',
-        start=start,
-        end=now,
-        step=step,
+        f"sum(count_over_time({selector}[{minutes}m]{offset})) or vector(0)",
+        start=start + step + shift,
+        end=end + shift,
+        step=f"{minutes}m",
     )
 
-    points: list[TrafficPoint] = []
-
-    if results:
-        # Metric query grąžina matrix [{metric: {...}, values: [[ts_sec_float, val_str], ...]}].
-        # Naudojame `sum(...)` LogQL apvalkalą — grįžta tik vienas stream'as su jau sudėtais šeimininkais.
-        # Loki visada grąžina sekundes float formatu, todėl nebereikia ns/sec konversijos.
-        bucket: dict[str, int] = {}
-        for stream in results:
-            for ts_val, val_str in stream.get("values", []):
-                try:
-                    ts_sec = float(ts_val)
-                    dt = datetime.datetime.fromtimestamp(ts_sec, tz=datetime.timezone.utc)
-                    iso = dt.isoformat()
-                    bucket[iso] = bucket.get(iso, 0) + int(float(val_str))
-                except (ValueError, TypeError):
-                    continue
-        points = [TrafficPoint(time=t, count=c) for t, c in bucket.items()]
-    else:
-        # Fallback: lygiagrečios užklausos po valandą (max 24h — vengiame šimtų užklausų).
-        capped = min(hours, 24)
-        windows = [
-            (now - datetime.timedelta(hours=h), now - datetime.timedelta(hours=h - 1))
-            for h in range(capped, 0, -1)
-        ]
-        responses = await asyncio.gather(
-            *(loki.query_range(selector, start=s, end=e) for s, e in windows),
-            return_exceptions=True,
-        )
-        for (h_start, _), lines in zip(windows, responses):
-            count = len(lines) if isinstance(lines, list) else 0
-            points.append(TrafficPoint(time=h_start.isoformat(), count=count))
-
-    points.sort(key=lambda p: p.time)
-    return TrafficHistory(points=points)
+    points = []
+    for stream in results:
+        for timestamp, value in stream.get("values", []):
+            try:
+                at = datetime.datetime.fromtimestamp(float(timestamp), datetime.timezone.utc) - shift
+                count = int(float(value))
+            except (TypeError, ValueError, OverflowError, OSError):
+                continue
+            if start < at <= end:
+                points.append(TrafficPoint(time=at.isoformat(), count=count))
+    points.sort(key=lambda point: point.time)
+    return TrafficHistory(step_seconds=minutes * 60, points=points)
 
 
 @router.get("/logs", response_model=LogLines)

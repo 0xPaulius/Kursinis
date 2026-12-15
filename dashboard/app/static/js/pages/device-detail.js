@@ -131,7 +131,7 @@ export function renderDeviceDetail() {
   const missing = state.devicesLoaded && !d && currentDetail() !== null;
   el("dd-notfound")?.classList.toggle("hidden", !missing);
   el("dd-body")?.classList.toggle("hidden", missing);
-  setCrumb(d ? `${t("nav_devices")} › ${d.name}` : t("nav_devices"));
+  setCrumb(d ? `${t("nav_devices")} / ${d.name}` : t("nav_devices"));
   const detail = currentDetail();
   renderHeader(d, detail);
   if (!d) return;
@@ -213,7 +213,12 @@ function emptyRow(tbody, cols, text) {
 function renderPrograms(detail) {
   const tbody = el("dd-programs-tbody");
   if (!tbody) return;
-  ["cpu", "mem"].forEach(k => el(`dd-sort-${k}`)?.classList.toggle("is-sorted", state.deviceSort === k));
+  for (const key of ["cpu", "mem"]) {
+    const button = el(`dd-sort-${key}`);
+    const selected = state.deviceSort === key;
+    button.classList.toggle("is-sorted", selected);
+    button.closest("th").setAttribute("aria-sort", selected ? "descending" : "none");
+  }
   tbody.textContent = "";
   const status = detail && detail.status;
   setText("dd-programs-foot", status && status.procs != null

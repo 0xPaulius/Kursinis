@@ -43,7 +43,8 @@ class HealthChecker:
     Naudoja asyncio.Task sargą kad lygiagretūs užklausos nenaudotų Loki du kartus.
     """
 
-    def __init__(self, loki: AsyncLokiClient):
+    def __init__(self, loki: AsyncLokiClient, *, demo_mode: bool = False):
+        self.demo_mode = demo_mode
         self._loki = loki
         self._cached: HealthStatus | None = None
         self._cached_at: float = 0.0
@@ -130,6 +131,7 @@ class HealthChecker:
             overall = "ok"
 
         return HealthStatus(
+            demo_mode=self.demo_mode,
             overall=overall,
             services=services,
             checked_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),

@@ -6,8 +6,7 @@ import { sevLabel, t } from "../i18n.js";
 import { numFmt, relTime } from "../format.js";
 import { alertRow } from "../alert-dialog.js";
 import { recentThreats, worstSeverity } from "../alert-window.js";
-import { navigate } from "../shell.js";
-import { applyAxes, areaFill, sparkline, themeOptions, token, track } from "../charts.js";
+import { applyAxes, timeLabels, themeOptions, token, track } from "../charts.js";
 
 // main.js duomenų įkėlimo funkcijos (puslapiai main.js neimportuoja).
 let ctx = {};
@@ -38,18 +37,18 @@ export function renderRangeMenu() {
     menu.appendChild(btn);
   });
   setText("range-label", currentRangeLabel());
-  setText("last-24h-label", currentRangeLabel());
 }
 
 function toggleRangeMenu(ev) {
   if (ev) ev.stopPropagation();
   const menu = el("range-menu");
-  if (menu) menu.classList.toggle("hidden");
+  el("range-btn").setAttribute("aria-expanded", String(!menu.classList.toggle("hidden")));
 }
 
 export function closeRangeMenu() {
   const menu = el("range-menu");
   if (menu) menu.classList.add("hidden");
+  el("range-btn")?.setAttribute("aria-expanded", "false");
 }
 
 function setRange(hours) {
@@ -57,7 +56,7 @@ function setRange(hours) {
   localStorage.setItem("range_hours", String(hours));
   closeRangeMenu();
   renderRangeMenu();
-  ctx.loadTrafficHistory();
+  reloadChart();
 }
 
 function errorCount() {
@@ -68,62 +67,42 @@ function errorCount() {
   return (s.emerg || 0) + (s.alert || 0) + (s.crit || 0) + (s.err || 0);
 }
 
-function logRate() {
-  if (!state.history.length) return 0;
-  const recent = state.history.slice(-6);
-  return Math.round(recent.reduce((a, p) => a + p.count, 0) / recent.length);
-}
-
-// Reikšmės spalva pagal slenkstį (tos pačios ribos kaip ankstesnių ženklelių).
-const STAT_COLORS = ["text-ok", "text-warn", "text-crit"];
-
-function setStat(id, text, colorCls) {
-  const e = el(id);
-  if (!e) return;
-  e.textContent = text;
-  e.classList.remove(...STAT_COLORS);
-  if (colorCls) e.classList.add(colorCls);
-}
-
 export function renderMetrics() {
-  const total  = state.current ? (state.current.total || 0) : 0;
+  const data = state.current;
   const errors = errorCount();
-  const rate   = logRate();
-  const hasNow = !!state.current;
-  const hasHistory = state.history.length > 0;
-  const logsColor = total > 1000 ? "warn" : "ok";
-  const rateColor = rate > 500 ? "warn" : "ok";
+  setText("metric-logs-value", data ? numFmt(data.total) : "—");
+  setText("metric-rate-value", data ? numFmt(data.logs_per_minute) : "—");
+  setText("metric-errors-value", data ? numFmt(errors) : "—");
+  const share = data?.total ? Math.round(errors * 1000 / data.total) / 10 : null;
+  setText("metric-errors-pct", share == null ? "" : `${numFmt(share)} %`);
+}
 
-  setStat("metric-logs-value", hasNow ? numFmt(total) : "—", hasNow ? `text-${logsColor}` : "");
-  setStat("metric-errors-value", hasNow ? String(errors) : "—", hasNow ? (errors > 0 ? "text-crit" : "text-ok") : "");
-  const share = (errors / total * 100).toLocaleString(state.lang === "lt" ? "lt-LT" : "en-GB", { maximumFractionDigits: 1 });
-  setText("metric-errors-pct", hasNow && total > 0 ? `${share} %` : "");
-  setStat("metric-rate-value", hasHistory ? numFmt(rate) : "—", hasHistory ? `text-${rateColor}` : "");
-
-  const recent = state.history.slice(-12).map(p => p.count);
-  const logsSpark = el("metric-logs-spark");
-  const rateSpark = el("metric-rate-spark");
-  if (logsSpark) sparkline(logsSpark, recent, token(`--${logsColor}`));
-  if (rateSpark) sparkline(rateSpark, recent, token(`--${rateColor}`));
+function reloadChart() {
+  state.history = [];
+  renderTrafficChart();
+  ctx.loadTrafficHistory();
 }
 
 export function renderTrafficChart() {
   const canvas = el("traffic-chart");
-  if (!canvas || !state.history.length) return;
-
-  const locale = state.lang === "lt" ? "lt-LT" : "en-GB";
-  const labels = state.history.map(p =>
-    new Date(p.time).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
-  );
+  if (!canvas) return;
+  const empty = !state.history.length;
+  canvas.parentElement.classList.toggle("hidden", empty);
+  el("traffic-empty").classList.toggle("hidden", !empty);
+  if (empty) {
+    for (const id of ["traffic-step", "chart-total", "traffic-avg", "traffic-max", "traffic-last"]) {
+      setText(id, "—");
+    }
+    return;
+  }
+  const labels = timeLabels(state.history, state.lang);
   const values = state.history.map(p => p.count);
-  const total  = values.reduce((a, b) => a + b, 0);
-  const peak   = Math.max(...values, 0);
-
-  setText("chart-total", numFmt(total) + " " + t("logs_unit"));
-  setText("chart-peak",  numFmt(peak));
-  setText("traffic-avg",  numFmt(Math.round(total / values.length)));
-  setText("traffic-max",  numFmt(peak));
-  setText("traffic-last", numFmt(values[values.length - 1]));
+  const total = values.reduce((a, b) => a + b, 0);
+  setText("traffic-step", t("chart_step")(state.stepSeconds / 60));
+  setText("chart-total", numFmt(total));
+  setText("traffic-avg", numFmt(Math.round(total / values.length * 10) / 10));
+  setText("traffic-max", numFmt(Math.max(...values)));
+  setText("traffic-last", numFmt(values.at(-1)));
 
   if (state.trafficChart) {
     state.trafficChart.data.labels = labels;
@@ -133,28 +112,23 @@ export function renderTrafficChart() {
   }
 
   const chart = new Chart(canvas, {
-    type: "line",
+    type: "bar",
     data: {
       labels,
       datasets: [{
-        label: "Logs",
         data: values,
-        backgroundColor: areaFill("--ok"),
-        fill: true,
-        tension: 0.35,
-        borderWidth: 1.5,
-        pointRadius: 0,
-        pointHoverRadius: 4,
+        backgroundColor: token("--accent"),
+        maxBarThickness: 26,
       }],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 400 },
+      animation: false,
       interaction: { intersect: false, mode: "index" },
       plugins: {
         legend: { display: false },
-        tooltip: { callbacks: { label: ctx => `${ctx.parsed.y} logs` } },
+        tooltip: { callbacks: { label: ctx => t("pulse_tip_logs")(numFmt(ctx.parsed.y)) } },
       },
       scales: {
         x: { ticks: { maxTicksLimit: 8 } },
@@ -168,15 +142,14 @@ export function renderTrafficChart() {
 }
 
 function restyleTrafficChart(chart, o) {
-  const color = token("--ok");
-  Object.assign(chart.data.datasets[0], { borderColor: color, pointBackgroundColor: color });
+  chart.data.datasets[0].backgroundColor = token("--accent");
   applyAxes(chart, o);
 }
 
 function onTrafficDeviceChange() {
   const sel = el("traffic-device-select");
   state.trafficHost = sel ? sel.value : "";
-  ctx.loadTrafficHistory();
+  reloadChart();
   renderTrafficDeviceStats();
 }
 
@@ -199,6 +172,7 @@ export function populateTrafficDeviceSelect() {
   if (sel.value !== cur) {            // anksčiau pasirinktas įrenginys dingo iš sąrašo
     state.trafficHost = "";
     sel.value = "";
+    reloadChart();
   }
 }
 
@@ -237,7 +211,7 @@ function renderKeyEvents() {
 function renderThreats() {
   const threats = recentThreats(state.windowAlerts);
   const worst = worstSeverity(threats);
-  setText("hero-threats", String(threats.length));
+  setText("hero-threats", state.alertsLoaded ? numFmt(threats.length) : "—");
   const panel = el("threat-panel");
   panel?.classList.toggle("stat-threat", worst === "high" || worst === "critical");
   panel?.classList.toggle("stat-threat-warn", worst === "medium");
@@ -250,6 +224,7 @@ function renderSeverityBreakdown() {
   const box = el("sev-breakdown");
   if (!box) return;
   box.textContent = "";
+  setText("severity-scope", state.alertsLoaded ? t("total") + " " + numFmt(state.alerts.length) : "");
   if (!state.alerts.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
@@ -259,7 +234,6 @@ function renderSeverityBreakdown() {
   }
   const counts = Object.fromEntries(SEVERITIES.map(s => [s, 0]));
   state.alerts.forEach(a => { if (a.severity in counts) counts[a.severity]++; });
-  const max = Math.max(1, ...Object.values(counts));
   SEVERITIES.forEach(s => {
     const row = document.createElement("div");
     row.className = "gauge-row";
@@ -269,7 +243,7 @@ function renderSeverityBreakdown() {
     trackEl.className = "gauge-track";
     const fill = document.createElement("div");
     fill.className = `gauge-fill bg-sev-${s}`;
-    fill.style.width = `${counts[s] / max * 100}%`;
+    fill.style.width = `${counts[s] / state.alerts.length * 100}%`;
     trackEl.appendChild(fill);
     const count = document.createElement("b");
     count.className = `sev-${s}`;
@@ -291,11 +265,6 @@ export function init(context) {
   el("range-btn")?.addEventListener("click", toggleRangeMenu);
   el("traffic-device-select")?.addEventListener("change", onTrafficDeviceChange);
   el("refresh-btn")?.addEventListener("click", () => { ctx.loadTrafficHistory(); ctx.loadTrafficCurrent(); });
-  const threatPanel = el("threat-panel");
-  threatPanel?.addEventListener("click", () => navigate("anomalies"));
-  threatPanel?.addEventListener("keydown", e => {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate("anomalies"); }
-  });
 }
 
 export function render() {

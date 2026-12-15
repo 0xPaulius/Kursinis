@@ -39,17 +39,14 @@ export function applyAxes(chart, o = themeOptions()) {
   });
 }
 
-// Linijos užpildas: vertikalus gradientas; spalva skaitoma piešiant, todėl seka temą.
-export function areaFill(colorToken, top = 0.2) {
-  return (ctx) => {
-    const color = token(colorToken);
-    const { ctx: c, chartArea } = ctx.chart;
-    if (!chartArea) return withAlpha(color, top / 2);
-    const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-    g.addColorStop(0, withAlpha(color, top));
-    g.addColorStop(1, withAlpha(color, 0));
-    return g;
-  };
+// Ilgesniems nei paros laikotarpiams būtina ir data.
+export function timeLabels(points, lang) {
+  const options = { hour: "2-digit", minute: "2-digit" };
+  if (Date.parse(points.at(-1).time) - Date.parse(points[0].time) >= 86400000) {
+    Object.assign(options, { month: "2-digit", day: "2-digit" });
+  }
+  const format = new Intl.DateTimeFormat(lang === "lt" ? "lt-LT" : "en-GB", options);
+  return points.map(p => format.format(new Date(p.time)));
 }
 
 export function track(chart, restyle) {

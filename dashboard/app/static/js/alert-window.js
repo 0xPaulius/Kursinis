@@ -42,3 +42,13 @@ export function alertMatchesDevice(alert, device) {
 export function recentAlertsForDevice(alerts, device, now = Date.now()) {
   return (alerts || []).filter(a => isRecent(a, now) && alertMatchesDevice(a, device));
 }
+
+// Loki skaičiuoja įrašus intervale (t - žingsnis, t]. Taškas žymi intervalo pabaigą.
+export function alertsPerInterval(points, stepSeconds, alerts) {
+  const times = alerts.map(a => Date.parse(a.timestamp));
+  return points.map(p => {
+    const end = Date.parse(p.time);
+    const start = end - stepSeconds * 1000;
+    return times.filter(ts => ts > start && ts <= end).length;
+  });
+}

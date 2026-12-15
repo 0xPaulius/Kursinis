@@ -65,6 +65,7 @@ def test_demo_on_start_requires_synthetic_traffic(env, monkeypatch, traffic, dem
                         lambda self, scenario, web, router: calls.append(scenario))
     with TestClient(env.app):
         assert calls == ["full"] * expected
+        assert env.app.state.health_checker.demo_mode is bool(expected)
 
 
 def test_add_device(client):
@@ -342,3 +343,40 @@ def test_frontend_files_are_revalidated(client):
         r = client.get(path)
         assert r.status_code == 200, path
         assert r.headers.get("cache-control") == "no-cache", path
+
+
+@pytest.mark.parametrize("hours, minutes", [(1, 2), (6, 10), (12, 30), (24, 60), (48, 120), (168, 360)])
+def test_history_uses_exact_window_and_preserves_empty_intervals(hours, minutes):
+    from app.routers.traffic import get_traffic_history
+
+    class AlignedLoki:
+        async def query_metric(self, query, start, end, step):
+            assert 'host="web-1"' in query
+            assert step == f"{minutes}m" and f"[{step}]" in query
+            assert end - start == datetime.timedelta(hours=hours, minutes=-minutes)
+            assert int(end.timestamp()) % (minutes * 60) == 0
+            assert "or vector(0)" in query
+            delay = int(query.split(" offset ")[1].split("s")[0]) if " offset " in query else 0
+            self.last = end - datetime.timedelta(seconds=delay)
+            values = [[t, "0"] for t in range(int(start.timestamp()), int(end.timestamp()) + 1, minutes * 60)]
+            values[0][1], values[-1][1] = "2", "7"
+            return [{"values": values}]
+
+    loki = AlignedLoki()
+    now = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+    history = asyncio.run(get_traffic_history(loki, hours, "web-1"))
+    assert now <= loki.last <= datetime.datetime.now(datetime.timezone.utc)
+    assert history.points[-1].time == loki.last.isoformat()
+    assert history.step_seconds == minutes * 60
+    assert len(history.points) * history.step_seconds == hours * 3600
+    assert [point.count for point in history.points] == [2] + [0] * (len(history.points) - 2) + [7]
+
+
+def test_empty_metric_response_does_not_invent_zero_measurements():
+    from app.routers.traffic import get_traffic_history
+
+    class EmptyLoki:
+        async def query_metric(self, *args, **kwargs):
+            return []
+
+    assert asyncio.run(get_traffic_history(EmptyLoki())).points == []

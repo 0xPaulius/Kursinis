@@ -213,7 +213,9 @@ def test_ui_has_no_template_decoration():
         code = _without_comments(path)
         assert "·" not in code and " • " not in code, f"{path.name}: taškas tarp žodžių"
         assert not re.search(r"border-left|borderLeft|\bborder-l-", code), f"{path.name}: kairė kraštinė"
-        assert not re.search(r"arrow_(forward|back)|→|⟶", code), f"{path.name}: rodyklė"
+        assert not re.search(r"arrow_(forward|back|outward|right_alt)|→|⟶", code), f"{path.name}: rodyklė"
+        assert not re.search(r"(?i)instrument serif|auto_awesome|sparkles?|✨|dither|fade-in|scroll-reveal",
+                             code), f"{path.name}: dekoratyvinis elementas"
         assert not re.search(r"animate-(pulse|ping|bounce)|@keyframes\s+(pulse|ping|glow)|blur\(|backdrop-filter",
                              code), f"{path.name}: pulsavimas ar švytėjimas"
         assert not re.search(r"(?i)\b(real|really|quiet|quietly)\b|realiai|tikras kompiuteris", code), \

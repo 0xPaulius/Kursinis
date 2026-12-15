@@ -40,7 +40,7 @@ function showPage({ page, sub }) {
   PAGES.forEach(p => { const b = el("nav-" + p); if (b) b.classList.toggle("active", p === page); });
   state.page = page;
   state.deviceKey = sub;
-  setCrumb(t("nav_" + page));
+  setCrumb(t(page === "attack" ? "attack_page_title" : "nav_" + page));
   onEnter(page);
 }
 
@@ -97,7 +97,7 @@ export function setLive(connected) {
 
 // Po kalbos perjungimo: rėmo užrašai, kurie nėra statiniai data-i18n.
 export function refreshFrameLabels() {
-  setCrumb(t("nav_" + state.page));
+  setCrumb(t(state.page === "attack" ? "attack_page_title" : "nav_" + state.page));
   setLive(liveConnected);
   paintThemeButton();
 }
@@ -170,13 +170,8 @@ function alertMatchesQuery(a, q) {
   return fields.some(f => f.toLowerCase().includes(q));
 }
 
-// Įspėjimų šaltinis priklauso nuo to, ar įjungtas „Žiūrėti viską" rodinys.
-function activeAlerts() {
-  return (state.showAllAlerts && state.allAlerts.length) ? state.allAlerts : state.alerts;
-}
-
 export function filteredAlerts() {
-  const src = activeAlerts();
+  const src = state.showAllAlerts ? state.windowAlerts : state.alerts;
   const q = state.search;
   return q ? src.filter(a => alertMatchesQuery(a, q)) : src;
 }

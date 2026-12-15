@@ -95,7 +95,8 @@ async def lifespan(app: FastAPI):
     async with httpx.AsyncClient() as client:
         loki = AsyncLokiClient(base_url=LOKI_URL, client=client)
         app.state.loki = loki
-        app.state.health_checker = HealthChecker(loki=loki)
+        demo_mode = SYNTHETIC_TRAFFIC and os.getenv("DEMO_ON_START") == "true"
+        app.state.health_checker = HealthChecker(loki=loki, demo_mode=demo_mode)
         app.state.alert_reader = AlertReader()
         app.state.device_registry = DeviceRegistry()
         app.state.syslog_emitter = SyslogEmitter()
@@ -119,7 +120,7 @@ async def lifespan(app: FastAPI):
         if not SYNTHETIC_TRAFFIC:
             logger.info("Sintetinis srautas išjungtas (SYNTHETIC_TRAFFIC=false)")
         # Tik vietinei gynimo demonstracijai. Į kolektorių siunčiami sintetiniai žurnalai.
-        if SYNTHETIC_TRAFFIC and os.getenv("DEMO_ON_START") == "true":
+        if demo_mode:
             web, router = devices.demo_targets(app.state.device_registry)
             if web and router:
                 app.state.syslog_emitter.simulate_attack("full", web, router)

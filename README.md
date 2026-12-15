@@ -14,11 +14,13 @@ Norėdami išbandyti demonstraciją tiesiai iš šios saugyklos, naudokite atski
 ```sh
 docker compose -f compose.gynimas.yaml up -d --build --wait
 docker compose -f compose.gynimas.yaml exec -T dashboard python patikra.py
-docker compose -f compose.gynimas.yaml down
 ```
 
-Skydelis veikia adresu http://127.0.0.1:18080, „Grafana“ – http://127.0.0.1:13000.
+Skydelis veikia adresu http://127.0.0.1:18080, „Grafana“ – http://127.0.0.1:13000/d/log-analysis-overview.
 Abiejų vartotojo vardas `admin`, demonstracinis slaptažodis `Bakalauras-demo`.
+
+Baigę peržiūrą sustabdykite demonstraciją komanda `docker compose -f compose.gynimas.yaml down`.
+
 Toliau aprašoma visa sistema ir kiti diegimo režimai.
 
 ## Architektūra
@@ -186,7 +188,7 @@ Duomenų rinkiniai (`datasets/`), rezultatai (`eval-results/`), baigiamojo darbo
 
 - **Dashboard**: http://localhost:8080 (admin / `$DASHBOARD_ADMIN_PASSWORD`)
 - **Grafana**: http://localhost:3000 (admin / `$GF_SECURITY_ADMIN_PASSWORD`)
-- **Loki API**: http://localhost:3100/ready (tik vidinis)
+- **Loki API** pasiekiama tik vidiniame „Compose“ tinkle adresu `http://loki:3100/ready`.
 
 ## Anomalijų aptikimo metodai
 
@@ -334,7 +336,7 @@ o rsyslog kaupia žurnalus diske (iki 1 GB). Po kelių minučių kompiuteris ats
 Papildoma žiniatinklio sąsaja šalia Grafana, pasiekiama per `http://localhost:8080`.
 
 - **Technologijos**: FastAPI + Uvicorn (backend), JS moduliai be surinkimo žingsnio + Tailwind CSS + Chart.js (frontend)
-- **Išvaizda**: Grafana stiliaus skydeliai; tamsi tema pagal nutylėjimą, šviesią galima įjungti viršutinėje juostoje (pasirinkimas įsimenamas naršyklėje)
+- **Išvaizda.** Iš pradžių rodoma tamsi tema. Viršutinėje juostoje galima pasirinkti šviesią temą. Naršyklė įsimena pasirinktą temą ir srauto grafiko laikotarpį.
 - **Kalba**: lietuvių arba anglų, pasirenkama prisijungimo puslapyje ir valdymo skydelyje
 - **Prisijungimas**: admin / `$DASHBOARD_ADMIN_PASSWORD` (pirmas admin sukuriamas paleidus)
 - **Autentifikacija**: scrypt slaptažodžių maišos (`/state/users.json`), HMAC parašu pasirašyti galiojantys tokenai, rolės admin/viewer, bandymų ribojimas; vartotojų valdymas — `python -m app.manage_users`

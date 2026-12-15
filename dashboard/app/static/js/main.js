@@ -18,7 +18,11 @@ import { closeRangeMenu, init as initOverview, populateTrafficDeviceSelect, rend
          renderTrafficChart, renderTrafficDeviceStats } from "./pages/overview.js";
 
 function applyHealth(data) {
+  const modeChanged = state.health.demo_mode !== data.demo_mode;
   state.health = data;
+  el("demo-notice").classList.toggle("hidden", !data.demo_mode);
+  el("devices-connect-btn").classList.toggle("hidden", data.demo_mode !== false);
+  if (modeChanged && state.page === "devices") renderDevicesPage();
   renderHealth();
 }
 
@@ -43,15 +47,20 @@ async function loadTrafficCurrent() {
   }
 }
 
+let historySeq = 0;
+
 async function loadTrafficHistory() {
+  const seq = ++historySeq;
   try {
     const q = state.trafficHost ? `&host=${encodeURIComponent(state.trafficHost)}` : "";
     const data = await fetchJSON(`/api/traffic/history?hours=${state.rangeHours}${q}`);
+    if (seq !== historySeq) return;
     state.history = data.points || [];
+    state.stepSeconds = data.step_seconds;
     renderTrafficChart();
     if (state.page === "anomalies") renderPulseChart();
   } catch (e) {
-    loadFailed("Traffic history:", e);
+    if (seq === historySeq) loadFailed("Traffic history:", e);
   }
 }
 
@@ -67,18 +76,15 @@ async function retryAll() {
 }
 
 function applyAlerts(data) {
-  // Paskutinės valandos langas — iš visų gautų (iki 100), lentelės ir kortelės — 20 naujausių.
+  // Paskutinės valandos langas — iš visų gautų (iki 100), lentelės — 20 naujausių.
+  state.alertsLoaded = true;
   state.windowAlerts = data.alerts || [];
   state.alerts = state.windowAlerts.slice(0, RECENT_TABLE_SIZE);
   renderAlertPanels();
   setNavCount(recentThreats(state.windowAlerts).length);
   if (state.page === "devices") renderDevicesPage();   // žemėlapio ir įrenginio spalva — pagal naujus įspėjimus
   if (state.page === "attack") attackCoverageRefresh.request();
-  if (state.page === "anomalies") {
-    // Išplėstame rodinyje atnaujiname ir visą istoriją, kad sąrašas liktų gyvas.
-    if (state.showAllAlerts) loadAllAlerts().then(() => renderAnomaliesPage());
-    else renderAnomaliesPage();
-  }
+  if (state.page === "anomalies") renderAnomaliesPage();
 }
 
 const ALERT_WINDOW_REFRESH_MS = 30 * 1000;
@@ -96,16 +102,6 @@ async function loadAlerts() {
     applyAlerts(await fetchJSON(`/api/alerts/recent?limit=${ALERT_WINDOW_SIZE}`));
   } catch (e) {
     loadFailed("Alerts:", e);
-  }
-}
-
-// Užkrauna visą įspėjimų istoriją (naudojama „Žiūrėti viską" rodinyje).
-async function loadAllAlerts() {
-  try {
-    const data = await fetchJSON("/api/alerts/history?page=1&size=100");
-    state.allAlerts = data.alerts || [];
-  } catch (e) {
-    loadFailed("All alerts:", e);
   }
 }
 
@@ -173,21 +169,12 @@ function applyI18n() {
   setText("nav-label-devices",      t("nav_devices"));
   setText("nav-label-attack",       t("nav_attack"));
   setText("nav-label-messages",     t("nav_messages"));
-  setText("attack-page-title",      t("attack_page_title"));
   if (state.page === "attack") renderAttackCoverage();
   setText("lang-btn",               t("lang_switch"));
   setPlaceholder("search-input",    t("search_placeholder"));
-  setText("hero-threats-label",     t("hero_threats"));
-  setText("hero-threats-sub",        t("metric_threats_sub"));
-  setText("metric-logs-label",      t("metric_logs"));
-  setText("metric-errors-label",    t("metric_errors"));
-  setText("metric-rate-label",      t("metric_rate"));
   setText("key-events-title",       t("key_events"));
   setText("view-all-label",         t("view_all"));
-  setText("network-activity-title", t("network_activity"));
-  renderRangeMenu();   // nustato range-label ir last-24h-label pagal pasirinktą intervalą
-  setText("total-label",            t("total"));
-  setText("peak-label",             t("peak"));
+  renderRangeMenu();
   setText("tds-status-label",       t("info_status_label"));
   setText("tds-logs5m-label",       t("info_logs5m_label"));
   setText("tds-lastseen-label",     t("info_lastseen_label"));
@@ -313,11 +300,11 @@ async function init() {
   applyI18n();
   setText("user-name", sessionStorage.getItem("auth_user") || "");
   setLive(false);
-  // Sparklines ir įrenginių žemėlapis piešiami konkrečiomis spalvomis — perpiešiame.
-  initTheme(() => { renderMetrics(); if (state.page === "devices") renderDevicesPage(); });
+  // Keičiant temą perpiešiame SVG žemėlapį ir įrenginio grafikus.
+  initTheme(() => { if (state.page === "devices") renderDevicesPage(); });
   initShortcuts(clearSearch);
 
-  const ctx = { loadTrafficHistory, loadTrafficCurrent, loadAlerts, loadAllAlerts, loadRawLogs, loadDevices, loadFailed };
+  const ctx = { loadTrafficHistory, loadTrafficCurrent, loadAlerts, loadRawLogs, loadDevices, loadFailed };
   initOverview(ctx);
   initAnomalies(ctx);
   initDevices(ctx);
