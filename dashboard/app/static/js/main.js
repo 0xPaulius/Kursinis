@@ -212,6 +212,7 @@ function applyI18n() {
   setText("dev-os-label",           t("dev_os_field"));
   setText("dev-os-macos",           t("dev_os_macos"));
   setText("dev-os-windows",         t("dev_os_windows"));
+  setText("dev-os-linux",           t("dev_os_linux"));
   setText("dev-cancel-btn",         t("dev_cancel"));
   setText("dev-save-btn",           t("dev_save"));
   setText("dev-done-btn",           t("dev_done"));

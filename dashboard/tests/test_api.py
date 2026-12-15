@@ -75,6 +75,32 @@ def test_add_device(client):
     assert resp.json()["hostname"] == "laptop" and resp.json()["synthetic"] is False
 
 
+def test_linux_demo_device_generates_linux_logs(client, env, monkeypatch):
+    headers = _login(client)
+    resp = client.post("/api/devices", headers=headers,
+                       json={"name": "Linux PC", "ip": "192.168.1.70", "os": "linux"})
+    assert resp.status_code == 201
+    device = resp.json()
+    assert device["synthetic"] and device["os_version"] == "Ubuntu 24.04 LTS"
+    assert device in client.get("/api/devices", headers=headers).json()["devices"]
+
+    emitter = env.app.state.syslog_emitter
+    lines = []
+    monkeypatch.setattr(emitter, "_send_line", lines.append)
+    emitter.emit_normal_for_device(device)
+    assert " linux-pc " in lines[0]
+    assert lines[0].split(" linux-pc ")[1].split(":")[0] in {
+        "NetworkManager", "systemd-logind", "systemd", "cupsd",
+    }
+
+
+def test_linux_endpoint_without_version_does_not_assume_ubuntu(client):
+    resp = client.post("/api/devices", headers=_login(client),
+                       json={"name": "Desktop", "ip": "192.168.1.71", "os": "linux", "synthetic": False})
+    assert resp.status_code == 201
+    assert resp.json()["os_version"] == ""
+
+
 def test_deleted_default_device_is_not_seeded_again(env):
     from app.services.device_registry import DeviceRegistry
     DeviceRegistry().delete("default-macbook")

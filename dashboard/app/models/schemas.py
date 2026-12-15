@@ -79,8 +79,8 @@ class HealthStatus(BaseModel):
 class DeviceCreate(BaseModel):
     name: str
     ip: str
-    os: str                         # "macos" | "windows"
-    os_version: str | None = None   # optional override; defaults per OS
+    os: str                         # "macos" | "windows" | "linux"
+    os_version: str | None = None   # optional override; demo devices have defaults per OS
     synthetic: bool = True          # False — real endpoint that sends its own logs
 
 
@@ -89,7 +89,7 @@ class Device(BaseModel):
     name: str
     hostname: str       # syslog HOST label
     ip: str
-    os: str             # "macos" | "windows"
+    os: str             # "macos" | "windows" | "linux" | "router" | "server"
     os_version: str = ""
     synthetic: bool = True          # generated-traffic device (vs real, discovered host)
     enabled: bool = True

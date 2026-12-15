@@ -606,7 +606,7 @@ export const I18N = {
       "Neveikia — gyvybės signalo nėra (paleiskite su --profile anomaly)":
                                                     "Not running — no heartbeat (start with --profile anomaly)",
       "Pavadinimas privalomas":                     "Name is required",
-      "Nepalaikomas OS tipas (macos arba windows)": "Unsupported OS type (macos or windows)",
+      "Pasirinkite macOS, Windows arba Linux": "Choose macOS, Windows or Linux",
       "Neteisingas IPv4 adresas":                   "Invalid IPv4 address",
       "Neteisingas sunkumo lygis":                  "Invalid severity level",
       "Neteisingas webhook URL (reikia http/https)": "Invalid webhook URL (http/https required)",

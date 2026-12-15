@@ -2,7 +2,7 @@
 
 Paulius Turauskas, Vilniaus universiteto bakalauro darbas.
 
-Ši demonstracija leidžia patikrinti, kaip sistema surenka žurnalus, aptinka anomalijas ir parodo įspėjimą su jį sukėlusiomis eilutėmis. Visi keturi įrenginiai ir jų žurnalai yra sintetiniai. Detektorius analizuoja gaunamą srautą nuo paleidimo, todėl įspėjimų istorija iš pradžių tuščia.
+Ši demonstracija leidžia patikrinti, kaip sistema surenka žurnalus, aptinka anomalijas ir parodo įspėjimą su jį sukėlusiomis eilutėmis. Iš pradžių sistema imituoja keturis įrenginius ir generuoja jų žurnalus. Detektorius analizuoja gaunamą srautą nuo paleidimo, todėl įspėjimų istorija iš pradžių tuščia.
 
 ## Paleidimas
 
@@ -32,6 +32,8 @@ Viršuje rodomas visų įrenginių įrašų ir klaidų skaičius per paskutines 
 Grafike „Žurnalų srautas“ pasirinkite „Paskutinė valanda“. Kiekvienas stulpelis rodo dviejų minučių įrašų skaičių. Iš pradžių duomenys matomi tik grafiko dešinėje. Pasirinkę vieną įrenginį, stebėkite, kaip pasikeičia grafikas ir jo suvestinė. Viršutiniai rodikliai ir įspėjimų lentelės lieka bendri. Prieš tęsdami pasirinkite „Visi įrenginiai“.
 
 **Įrenginiai.** Žemėlapyje raskite „MacBook“, „Windows 11 PC“, „Maršrutizatorius“ ir „Web serveris“. Spustelėkite „Web serveris“ ir peržiūrėkite jo veiksmus bei skirtuką „Visi logai“. Sintetiniai įrenginiai nesiunčia procesoriaus ar atminties rodiklių.
+
+Norėdami išbandyti „Linux“, įrenginių sąraše spustelėkite „Pridėti demonstracinį įrenginį“. Įveskite pavadinimą, pvz., „Linux PC“, IP adresą `192.168.1.70`, pasirinkite „Linux“ ir spustelėkite „Pridėti“. Kai pasirodys pirmieji įrašai, žemėlapyje atverkite naują įrenginį. Skirtuke „Visi logai“ matysite imituojamus „Ubuntu 24.04 LTS“ įrašus. Sistema prie įvesto IP adreso nesijungia.
 
 **Anomalijos.** Srauto grafike galioja apžvalgoje pasirinktas įrenginys ir laikotarpis. Raudonas taškas žymi intervalo, kuriame yra bent vienas rodomas įspėjimas, pabaigą. Lentelė „Įspėjimai pagal tipą“ apibendrina iki 20 naujausių įspėjimų. Jei įspėjimų daugiau, sąrašą galima išplėsti iki 100.
 

@@ -6,7 +6,7 @@ syslog-ng / Alloy / anomaly-detector apdoroja jį lygiai taip pat:
 
     <pri>MMM dd HH:MM:SS HOST program: message
 
-- Normalus srautas generuojamas pagal įrenginio OS tipą (macos / windows).
+- Normalus srautas generuojamas pagal įrenginio OS tipą.
 - Demonstracinė ataka (SSH brute-force + ugniasienės DROP banga) siunčiama
   asinchroniškai, kad API atsakytų iškart. Ją aptinka tikras anomaly-detector.
 """
@@ -48,6 +48,14 @@ _NORMAL_TEMPLATES: dict[str, list[tuple[str, str, str, str]]] = {
         ("Kernel-General",       "kern",   "info",   "The operating system started successfully"),
         ("WindowsUpdateClient",  "daemon", "notice", "Installation Successful: Update KB5034123"),
         ("Defender",             "daemon", "info",   "Antimalware scan completed, no threats found"),
+    ],
+    "linux": [
+        ("NetworkManager", "daemon", "info", "dhcp4 (enp3s0): state changed new lease, address={ip}"),
+        ("systemd-logind", "auth",   "info", "New session 3 of user demo."),
+        ("systemd",        "daemon", "info", "Started User Manager for UID 1000."),
+        ("systemd",        "daemon", "info", "Finished Daily apt download activities."),
+        ("cupsd",          "daemon", "info", "Saving printers.conf..."),
+        ("systemd",        "daemon", "info", "Starting Cleanup of Temporary Directories..."),
     ],
     "router": [
         ("firewall", "kern",   "info",   "forward: in:ether1 out:ether2, proto TCP, 192.168.1.50:51000->93.184.216.34:443, accepted"),

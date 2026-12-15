@@ -2,7 +2,7 @@
 Įrenginių registras — saugo vartotojo pridėtus įrenginius JSON faile.
 
 Naudojamas demonstraciniam srautui: kiekvienas įrenginys turi hostname
-(syslog HOST laukui), IP adresą ir OS tipą (macos / windows). Failas
+(syslog HOST laukui), IP adresą ir OS tipą. Failas
 rašomas atominiu būdu (tmp + os.replace), kad nesugadintų esant gedimui.
 """
 from __future__ import annotations
@@ -26,12 +26,13 @@ SUPPRESSED_DB_PATH = os.getenv("SUPPRESSED_DB_PATH", "/state/deleted_hosts.json"
 # (MacBook, Windows 11 PC, maršrutizatorius, web serveris).
 SEED_DEFAULT_DEVICES = os.getenv("SEED_DEFAULT_DEVICES", "1").lower() not in {"0", "false", "no"}
 
-VALID_OS = {"macos", "windows"}
+VALID_OS = {"macos", "windows", "linux"}
 
 # Reprezentacinės OS versijos demonstraciniams įrenginiams (galima keisti pridedant)
 DEFAULT_OS_VERSION = {
     "macos": "macOS 14 (Sonoma)",
     "windows": "Windows 11 (23H2)",
+    "linux": "Ubuntu 24.04 LTS",
     "router": "RouterOS 7.14",
     "server": "Ubuntu Server 22.04 LTS",
 }
@@ -195,12 +196,14 @@ class DeviceRegistry:
             raise ValueError("Pavadinimas privalomas")
         os_type = (os_type or "").strip().lower()
         if os_type not in VALID_OS:
-            raise ValueError("Nepalaikomas OS tipas (macos arba windows)")
+            raise ValueError("Pasirinkite macOS, Windows arba Linux")
         ip = (ip or "").strip()
         if not _valid_ip(ip):
             raise ValueError("Neteisingas IPv4 adresas")
 
-        os_version = (os_version or "").strip() or DEFAULT_OS_VERSION.get(os_type, "")
+        os_version = (os_version or "").strip()
+        if synthetic and not os_version:
+            os_version = DEFAULT_OS_VERSION[os_type]
         device = {
             "id": uuid.uuid4().hex[:12],
             "name": name,
